@@ -1,8 +1,10 @@
 ﻿const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d', {alpha:false});
 const statusLine = document.querySelector('output');
-const rain = Array.from({length:720}, () => ({x:Math.random()*4800, y:Math.random()*2400, speed:900+Math.random()*1700}));
-let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rain;
+function createRain() {
+  return Array.from({length:720}, () => ({x:Math.random()*4800, y:Math.random()*2400, speed:900+Math.random()*1700}));
+}
 let time = 0, last = 0, trail = [];
 function resize() {
   const ratio = Math.min(devicePixelRatio, 3840 / innerWidth, 2160 / innerHeight);
@@ -15,23 +17,25 @@ function resize() {
 function draw() {
   ctx.fillStyle = '#211b62';
   ctx.fillRect(0,0,3840,2160);
-  if (!sceneEffects.paintRain(time)) for (const layer of layers) {
+  if (staticMode.checked || !sceneEffects.paintRain(time)) for (const layer of layers) {
     const {id,x,y,w,h,r,sway,image} = layer;
     ctx.save();
     ctx.translate(x,y);
     ctx.rotate(r);
-    if (sway) {
+    if (!staticMode.checked && sway) {
       const wind = Math.sin(time*1.5+x/350)+0.4*Math.sin(time*2.3+y/240);
       ctx.transform(1,wind*0.008,wind*0.014,1,0,0);
     }
     ctx.drawImage(image,-w/2,-h/2,w,h);
-    if (id===102 || id===81) {
+    if (!staticMode.checked && (id===102 || id===81)) {
       ctx.globalCompositeOperation='lighter';
       ctx.globalAlpha=0.1+0.09*Math.sin(time*2);
       ctx.drawImage(image,-w/2,-h/2,w,h);
     }
     ctx.restore();
   }
+  if (staticMode.checked) return;
+  rain ??= createRain();
   ctx.save();
   ctx.translate(343,1783);
   ctx.rotate(.72947);
@@ -77,10 +81,15 @@ function draw() {
 let animationId;
 function updateAnimation() {
   cancelAnimationFrame(animationId);
-  if (canvas.hidden || !canvas.dataset.loaded) return;
+  if (staticMode.checked) trail = [];
+  if (canvas.hidden) return;
+  if (!canvas.dataset.loaded) {
+    if (!loading) loadLayers();
+    return;
+  }
   resize();
   draw();
-  if (!paused) animationId = requestAnimationFrame(frame);
+  if (!staticMode.checked && !canvas.classList.contains('paused')) animationId = requestAnimationFrame(frame);
 }
 function frame(now) {
   if (now-last >= 1000/60-1) {
@@ -90,21 +99,25 @@ function frame(now) {
   }
   animationId = requestAnimationFrame(frame);
 }
-Promise.all(layers.map(layer=>new Promise((resolve,reject)=>{
-  layer.image=new Image();
-  layer.image.onload=resolve;
-  layer.image.onerror=reject;
-  layer.image.src=`assets/${layer.id}.png`;
+let loading = false;
+function loadLayers() {
+  loading = true;
+  Promise.all(layers.map(layer=>new Promise((resolve,reject)=>{
+    layer.image=new Image();
+    layer.image.onload=resolve;
+    layer.image.onerror=reject;
+    layer.image.src=`assets/${layer.id}.png`;
 
-}))).then(()=>{
-  statusLine.remove();
-  canvas.dataset.loaded=layers.length;
-  addEventListener('resize',updateAnimation);
-  canvas.onpointermove=e=>{
-    if(paused)return;
-    const point=new DOMPoint(e.clientX*canvas.width/innerWidth,e.clientY*canvas.height/innerHeight).matrixTransform(ctx.getTransform().inverse());
-    trail.push({x:point.x,y:point.y,t:time});
-    if(trail.length>80)trail.shift();
-  };
-  updateAnimation();
-}).catch(error=>{statusLine.textContent='加载失败，请保留完整的 assets 文件夹';console.error(error)});
+  }))).then(()=>{
+    statusLine.remove();
+    canvas.dataset.loaded=layers.length;
+    addEventListener('resize',updateAnimation);
+    canvas.onpointermove=e=>{
+      if (staticMode.checked || canvas.classList.contains('paused')) return;
+      const point=new DOMPoint(e.clientX*canvas.width/innerWidth,e.clientY*canvas.height/innerHeight).matrixTransform(ctx.getTransform().inverse());
+      trail.push({x:point.x,y:point.y,t:time});
+      if(trail.length>80)trail.shift();
+    };
+    updateAnimation();
+  }).catch(error=>{statusLine.textContent='加载失败，请保留完整的 assets 文件夹';console.error(error)});
+}

@@ -82,14 +82,20 @@ footer a:hover,footer a:focus-visible{color:#89dcff}
 #furina2 i.dust{border:none;background:#abffff;box-shadow:0 0 6px #5bffff;width:3px!important}
 #firefly i,#firefly2 b,#firefly3 b{position:absolute;pointer-events:none;background:linear-gradient(135deg,white,#42fafa);width:10px;height:6px;border-radius:90% 5%;box-shadow:0 0 8px #35e9ff;animation:petal 1.3s ease-out forwards}
 .forest.paused b{animation-play-state:paused!important}
+footer{align-items:center}
+footer label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:28px;font-size:14px}
+footer input{margin:0;width:16px;height:16px;accent-color:#89dcff}
+.static-mode body>div::before,.static-mode body>div::after{content:none!important}
+.static-mode body>div i,.static-mode body>div b{display:none!important}
+.static-mode #firefly4 img:first-child{transform:none;transition:none}
 </style>
 <canvas id="hanabi" aria-label="花火动态壁纸，空格暂停或继续，双击全屏"></canvas>
-<img id="furina" hidden src="assets/furina.jpg" alt="芙宁娜，画师：void新神殿下" draggable="false">
+<img id="furina" hidden loading="lazy" src="assets/furina.jpg" alt="芙宁娜，画师：void新神殿下" draggable="false">
 <div id="furina2" hidden>
   <img src="assets/furina2.png" loading="lazy" alt="芙宁娜2" draggable="false">
 </div>
 <div id="furina3" hidden>
-  <img src="assets/furina3.jpg" alt="胡桃与芙宁娜" draggable="false">
+  <img loading="lazy" src="assets/furina3.jpg" alt="胡桃与芙宁娜" draggable="false">
 </div>
 <div id="furina4" hidden>
   <img src="assets/furina4.png" loading="lazy" alt="芙宁娜与萤火虫" draggable="false">
@@ -119,6 +125,7 @@ footer a:hover,footer a:focus-visible{color:#89dcff}
 </div>
 <output>正在加载花火…</output>
 <footer>
+  <label><input type="checkbox" id="static-mode" autocomplete="off">禁用所有特效</label>
   <span>开发者：苏晓晴</span>
   <span>项目地址：<a href="https://github.com/Suxiaoqinx/muye_wallpaper" target="_blank" rel="noopener noreferrer">Suxiaoqinx/muye_wallpaper</a></span>
 </footer>
@@ -141,8 +148,8 @@ footer a:hover,footer a:focus-visible{color:#89dcff}
 <script src="puppet.js"></script>
 <script src="effects.js"></script>
 <script src="wallpaper.js"></script>
-<script src="switch.js"></script>
 <script src="star-sea.js"></script>
+<script src="switch.js"></script>
 </html>
 
 

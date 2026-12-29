@@ -3,7 +3,7 @@ const sceneEffects = (() => {
   const surface = document.createElement('canvas');
   surface.className = 'scene-render';
   surface.setAttribute('aria-hidden','true');
-  const gl = surface.getContext('webgl2', {antialias:false, premultipliedAlpha:true});
+  let gl;
   const cache = new Map();
   const times = new Map();
   const cursor = [0,0];
@@ -227,7 +227,9 @@ const sceneEffects = (() => {
     if (scene===active) return;
     const token=++generation;
     reset(); active=scene; cursor.fill(0);
-    if (!gl || ['furina','firefly4','furina3'].includes(scene.id)) return;
+    if (!scene || ['furina','firefly4','furina3'].includes(scene.id)) return;
+    gl ??= surface.getContext('webgl2', {antialias:false, premultipliedAlpha:true});
+    if (!gl) return;
     try {
       const {maps,images,effects}=await bundle(scene.id);
       if (token!==generation) return;

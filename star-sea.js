@@ -5,7 +5,8 @@ let refreshSea;
 const pointer = [0.5, 0.5];
 
 function syncSea() {
-  if (!requested && !sea.hidden) {
+  if (staticMode.checked) surface.hidden = true;
+  if (!staticMode.checked && !requested && !sea.hidden) {
     requested = true;
     const bundle = document.createElement('script');
     bundle.src = 'assets/star-sea.js';
@@ -14,14 +15,12 @@ function syncSea() {
   }
   refreshSea?.();
 }
-new MutationObserver(syncSea).observe(sea, {attributes:true, attributeFilter:['hidden','class']});
 document.addEventListener('visibilitychange', syncSea);
 sea.addEventListener('pointermove', event => {
-  if (sea.classList.contains('paused')) return;
+  if (staticMode.checked || sea.classList.contains('paused')) return;
   pointer[0] = event.clientX / innerWidth;
   pointer[1] = 1 - event.clientY / innerHeight;
 });
-syncSea();
 
 // The local bundle keeps texture uploads usable from file: without a server.
 async function mountStarSea(fragment, sources) {
@@ -88,7 +87,7 @@ async function mountStarSea(fragment, sources) {
     }
     refreshSea = () => {
       cancelAnimationFrame(frameId);
-      if (sea.hidden || document.hidden || gl.isContextLost()) return;
+      if (staticMode.checked || sea.hidden || document.hidden || gl.isContextLost()) return;
       const scale = Math.min(devicePixelRatio,3840/innerWidth,2160/innerHeight);
       const width = Math.round(innerWidth*scale), height = Math.round(innerHeight*scale);
       if (surface.width !== width || surface.height !== height) {
