@@ -62,7 +62,7 @@ async function mountStarSea(fragment, sources) {
       await new Promise((resolve, reject) => {
         image.onload = resolve;
         image.onerror = reject;
-        image.src = 'data:image/png;base64,' + source;
+        image.src = source.startsWith('data:') ? source : 'data:image/png;base64,' + source;
       });
       gl.activeTexture(gl.TEXTURE0 + index);
       gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
