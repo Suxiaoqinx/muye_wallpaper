@@ -1,0 +1,128 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>花火 · 雨幕</title>
+<style>
+body{margin:0;background:#28141e;color:white;overflow:hidden;font:14px system-ui}
+canvas,img{width:100vw;height:100dvh;object-fit:cover;touch-action:none}
+canvas:not([hidden]),img:not([hidden]){display:block}
+output{position:fixed;inset:45% 0;text-align:center;pointer-events:none}
+nav{position:fixed;top:16px;right:16px;display:flex;gap:4px;padding:4px;background:#10152299;border:1px solid #ffffff40;border-radius:24px;backdrop-filter:blur(12px)}
+button{font:inherit;border:0;background:none;color:white;border-radius:20px;padding:8px 16px;cursor:pointer}
+button:hover{background:#ffffff22}
+button[aria-pressed=true]{color:#172033;background:#fff}
+#furina2{position:relative;overflow:hidden;background:#1f3a56}
+#furina2::before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 23%,#c1faff19 30%,transparent 33%,#cdfaff12 36%,transparent 48%);animation:light 8s ease-in-out infinite alternate}
+#furina2 i{position:absolute;bottom:-24px;border-radius:50%;border:1px solid #d7ffff66;box-shadow:inset 2px 2px 3px #dbffff66;aspect-ratio:1;animation:rise linear infinite}
+@keyframes rise{0%{opacity:0}15%,75%{opacity:.7}100%{transform:translate(36px,-105dvh);opacity:0}}
+@keyframes light{to{opacity:.3;transform:translateX(4%)}}
+#furina2.paused i,#furina2.paused::before{animation-play-state:paused}
+@media(max-width:360px){button{padding:8px 10px}}
+nav{max-width:calc(100vw - 42px);flex-wrap:wrap;justify-content:center}
+#furina3{position:relative;overflow:hidden}
+#furina3::before,#furina3::after{content:"";position:absolute;inset:-15%;pointer-events:none;background:radial-gradient(ellipse 30% 12% at 44% 28%,#ffecd033,transparent);animation:mist 14s ease-in-out infinite alternate}
+#furina3::after{background:radial-gradient(ellipse 26% 16% at 71% 33%,#fff5e42b,transparent);animation:mist 19s ease-in-out infinite alternate-reverse}
+@keyframes mist{from{transform:translate(-9%,2%);opacity:.35}to{transform:translate(9%,-2%);opacity:1}}
+#furina3 i{position:absolute;pointer-events:none;width:5px;height:5px;border-radius:50%;background:#fff4d9;box-shadow:0 0 10px 3px #ffb26899;animation:spark .65s ease-out forwards}
+@keyframes spark{to{transform:translateY(-22px) scale(.1);opacity:0}}
+#furina3.paused::before,#furina3.paused::after,#furina3.paused i{animation-play-state:paused}
+#furina4{position:relative;overflow:hidden;background:#4c5b74}
+#furina4::after{content:"";position:absolute;inset:0;pointer-events:none;background:conic-gradient(from 180deg at 104% -10%,transparent 20deg,#fff8ca24 28deg,transparent 31deg,#fffbdc38 42deg,transparent 51deg,#fff8ca20 55deg,transparent 66deg);animation:shafts 9s ease-in-out infinite alternate;transform-origin:100% 0}
+@keyframes shafts{to{opacity:.38;transform:rotate(-4deg) scale(1.1)}}
+#furina4 i{position:absolute;pointer-events:none;width:var(--size);aspect-ratio:1;border-radius:50%;background:#fffed1;box-shadow:0 0 5px 1px #fff5a2,0 0 14px 3px #ffec8077;animation:firefly var(--duration) ease-in-out var(--delay) infinite alternate}
+@keyframes firefly{0%{opacity:0}32%{opacity:.95;transform:translate(2vw,-3vh)}65%{opacity:.25;transform:translate(-1vw,-6vh)}100%{opacity:.8;transform:translate(1vw,-10vh)}}
+#furina4.paused::after,#furina4.paused i{animation-play-state:paused}
+.embers{position:relative;overflow:hidden;background:#40202b}
+.embers::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 66% 49%,#ff839828,transparent 44%);animation:pulseGlow 3s ease-in-out infinite alternate}
+#hutao::after{background:radial-gradient(ellipse at 34% 110%,#ff751b70,transparent 50%),radial-gradient(ellipse at 91% 105%,#ff451040,transparent 42%);animation:flameGlow 2.4s ease-in-out infinite alternate}
+@keyframes pulseGlow{from{opacity:.1}to{opacity:1}}
+@keyframes flameGlow{0%,58%{opacity:.4;transform:scaleY(.93)}30%,100%{opacity:.95;transform:scaleY(1.12)}45%,76%{opacity:.67;transform:scaleY(1.05)}}
+.embers i{position:absolute;bottom:-8px;pointer-events:none;width:3px;height:6px;border-radius:50%;background:#fff4ad;box-shadow:0 0 6px 2px #ff8124;animation:drift var(--duration) linear var(--delay) infinite}
+#hanabi1 i{height:3px;background:#fff3f8;box-shadow:0 0 7px 2px #ff547f}
+@keyframes drift{0%,100%{opacity:0}20%,65%{opacity:.9}45%{opacity:.35;transform:translate(2vw,calc(var(--rise) * .45))}100%{transform:translate(var(--wind),var(--rise)) scale(.3)}}
+.embers.paused::after,.embers.paused i{animation-play-state:paused}
+.sway{position:relative;overflow:hidden}
+.sway::before,.sway::after{content:"";position:absolute;inset:0;pointer-events:none}
+.sway::before{background:var(--art) center/cover no-repeat;mask:var(--mask) center/cover no-repeat;animation:breeze 4s ease-in-out infinite alternate}
+#firefly{--art:url(assets/firefly.png);--mask:url(assets/firefly-mask.png)}
+#hanabi2{--art:url(assets/hanabi2.jpg);--mask:url(assets/hanabi2-mask.png)}
+#firefly::after{inset:-15%;background:radial-gradient(ellipse 46% 21% at 50% 70%,#cdfdfc40,transparent);animation:mist 13s ease-in-out infinite alternate}
+#firefly i{position:absolute;pointer-events:none;width:10px;height:6px;border-radius:85% 10%;background:linear-gradient(135deg,#fff,#ffa9ca);box-shadow:0 0 8px #ffcce3;animation:petal 1.3s ease-out forwards}
+@keyframes petal{to{transform:translate(28px,58px) rotate(210deg);opacity:0}}
+@keyframes breeze{from{transform:translateX(-1px) skewX(-.09deg)}to{transform:translateX(1px) skewX(.09deg)}}
+.sway.paused::before,.sway.paused::after,#firefly.paused i{animation-play-state:paused}
+.forest{position:relative;overflow:hidden;background:#172c4b}
+.forest i{position:absolute;pointer-events:none}
+#firefly2 i{top:-3%;width:11px;height:6px;border-radius:90% 5%;background:linear-gradient(135deg,#fff,#ffaccd);animation:blossom var(--speed) linear var(--delay) infinite}
+@keyframes blossom{0%,100%{opacity:0}10%,80%{opacity:.85}50%{transform:translate(-6vw,52dvh) rotate(190deg)}100%{transform:translate(3vw,108dvh) rotate(410deg)}}
+#firefly3 i{width:3px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor;animation:burst 6s ease-out var(--delay) infinite}
+@keyframes burst{0%{opacity:0;transform:rotate(var(--angle)) translateY(0)}4%{opacity:1}38%,100%{opacity:0;transform:translateY(4vh) rotate(var(--angle)) translateY(var(--reach)) scale(.35)}}
+#firefly4 img:first-child{transform:translate(var(--x,0%),var(--y,0%)) scale(1.025);transition:transform .55s ease-out}
+#firefly4 img+img{position:absolute;inset:0;pointer-events:none}
+#firefly4 i,#firefly2 i:nth-child(even){top:var(--top);width:3px;height:3px;background:#eaffff;border-radius:50%;box-shadow:0 0 7px #74ffed;animation:glimmer var(--speed) ease-in-out var(--delay) infinite}
+@keyframes glimmer{0%,100%{opacity:0}50%{opacity:1;transform:translateY(-3vh)}}
+.forest.paused i{animation-play-state:paused!important}
+nav{flex-wrap:nowrap;overflow:visible}
+nav button{white-space:nowrap;cursor:pointer}
+nav button:focus-visible{outline:2px solid #89dcff;outline-offset:1px}
+nav button[aria-expanded]::after{content:"";display:inline-block;width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg);margin-left:8px}
+nav button[aria-expanded=true]::after{transform:rotate(225deg)}
+nav .choices{position:absolute;top:calc(100% + 8px);right:0;box-sizing:border-box;width:100%;padding:6px;border:1px solid #ffffff40;border-radius:18px;background:#101522ed;box-shadow:0 8px 28px #0003;max-height:calc(100dvh - 90px);overflow:auto}
+nav .choices button{display:block;width:100%;text-align:left;border-radius:12px;padding:10px 14px}
+nav .choices button[aria-pressed=true]::after{content:"✓";float:right}
+@media(max-width:440px){nav{left:8px;right:8px;max-width:none}nav>button{flex:auto;padding:9px 3px;font-size:13px}}
+</style>
+<canvas id="hanabi" aria-label="花火动态壁纸，空格暂停或继续，双击全屏"></canvas>
+<img id="furina" hidden src="assets/furina.jpg" alt="芙宁娜，画师：void新神殿下" draggable="false">
+<div id="furina2" hidden>
+  <img src="assets/furina2.png" alt="芙宁娜2" draggable="false">
+</div>
+<div id="furina3" hidden>
+  <img src="assets/furina3.jpg" alt="胡桃与芙宁娜" draggable="false">
+</div>
+<div id="furina4" hidden>
+  <img src="assets/furina4.png" loading="lazy" alt="芙宁娜与萤火虫" draggable="false">
+</div>
+<div class="embers" id="hutao" hidden>
+  <img src="assets/hutao.jpg" alt="胡桃" loading="lazy" draggable="false">
+</div>
+<div class="embers" id="hanabi1" hidden>
+  <img src="assets/hanabi1.png" alt="花火1" loading="lazy" draggable="false">
+</div>
+<div class="sway" id="firefly" hidden>
+  <img src="assets/firefly.png" alt="流萤" loading="lazy" draggable="false">
+</div>
+<div class="sway" id="hanabi2" hidden>
+  <img src="assets/hanabi2.jpg" alt="花火2" loading="lazy" draggable="false">
+</div>
+<div class="forest" id="firefly2" hidden>
+  <img src="assets/firefly2.png" loading="lazy" alt="流萤2 · 落樱" draggable="false">
+</div>
+<div class="forest" id="firefly3" hidden>
+  <img src="assets/firefly3.png" loading="lazy" alt="流萤3 · 烟花" draggable="false">
+</div>
+<div class="forest" id="firefly4" hidden>
+  <img src="assets/firefly4.png" loading="lazy" alt="流萤4 · 星海" draggable="false">
+  <img src="assets/firefly4-text.png" loading="lazy" alt="流萤·末光" draggable="false">
+</div>
+<output>正在加载花火…</output>
+<nav aria-label="选择壁纸，左右键切换">
+  <button aria-controls="hanabi" data-title="花火 · 雨幕" aria-pressed="true">花火</button>
+  <button aria-controls="furina" data-title="芙宁娜 · 画师：void新神殿下" aria-pressed="false">芙宁娜</button>
+  <button aria-controls="furina2" data-title="芙宁娜2 · 海光" aria-pressed="false">芙宁娜2</button>
+  <button aria-controls="furina3" data-title="芙宁娜3 · 胡桃与芙宁娜" aria-pressed="false">芙宁娜3</button>
+  <button aria-controls="furina4" data-title="芙宁娜4 · 萤光" aria-pressed="false">芙宁娜4</button>
+  <button aria-controls="hutao" data-title="胡桃 · 余烬" aria-pressed="false">胡桃</button>
+  <button aria-controls="hanabi1" data-title="花火1 · 星火" aria-pressed="false">花火1</button>
+  <button aria-controls="firefly" data-title="流萤 · 花雾" aria-pressed="false">流萤</button>
+  <button aria-controls="hanabi2" data-title="花火2 · 微风" aria-pressed="false">花火2</button>
+  <button aria-controls="firefly2" data-title="流萤2 · 落樱" aria-pressed="false">流萤2</button>
+  <button aria-controls="firefly3" data-title="流萤3 · 烟花" aria-pressed="false">流萤3</button>
+  <button aria-controls="firefly4" data-title="流萤4 · 星海" aria-pressed="false">流萤4</button>
+</nav>
+<script src="layers.js"></script>
+<script src="wallpaper.js"></script>
+<script src="switch.js"></script>
+</html>
+

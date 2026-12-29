@@ -1,0 +1,112 @@
+﻿const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d', {alpha:false});
+const statusLine = document.querySelector('output');
+const rain = Array.from({length:720}, () => ({x:Math.random()*4800, y:Math.random()*2400, speed:900+Math.random()*1700}));
+let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let time = 0, last = 0, trail = [];
+function resize() {
+  const ratio = Math.min(devicePixelRatio, 3840 / innerWidth, 2160 / innerHeight);
+  canvas.width = Math.round(innerWidth*ratio);
+  canvas.height = Math.round(innerHeight*ratio);
+  const scale = Math.max(canvas.width/3840,canvas.height/2160);
+  // Keep the face in frame on portrait displays.
+  ctx.setTransform(scale,0,0,scale,(canvas.width-3840*scale)*0.31,(canvas.height-2160*scale)*0.3);
+}
+function draw() {
+  ctx.fillStyle = '#211b62';
+  ctx.fillRect(0,0,3840,2160);
+  for (const layer of layers) {
+    const {id,x,y,w,h,r,sway,image} = layer;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(r);
+    if (sway) {
+      const wind = Math.sin(time*1.5+x/350)+0.4*Math.sin(time*2.3+y/240);
+      ctx.transform(1,wind*0.008,wind*0.014,1,0,0);
+    }
+    ctx.drawImage(image,-w/2,-h/2,w,h);
+    if (id===102 || id===81) {
+      ctx.globalCompositeOperation='lighter';
+      ctx.globalAlpha=0.1+0.09*Math.sin(time*2);
+      ctx.drawImage(image,-w/2,-h/2,w,h);
+    }
+    ctx.restore();
+    if(id===16) {
+      ctx.save();
+      ctx.translate(343,1783);
+      ctx.rotate(0.72947);
+      ctx.scale(1.55,1);
+      ctx.fillStyle='rgba(255,224,230,.55)';
+      ctx.textAlign='center';
+      ctx.font='bold 134px monospace';
+      ctx.fillText(new Date().toTimeString().slice(0,5),0,0);
+      ctx.restore();
+    }
+  }
+  ctx.save();
+  ctx.globalCompositeOperation='screen';
+  const glow=ctx.createRadialGradient(2900,0,0,2900,0,2100);
+  glow.addColorStop(0,`rgba(255,196,207,${0.17+0.07*Math.sin(time*.8)})`);
+  glow.addColorStop(1,'transparent');
+  ctx.fillStyle=glow;
+  ctx.fillRect(0,0,3840,2160);
+  ctx.strokeStyle='rgba(228,228,255,.27)';
+  ctx.lineWidth=1.6;
+  ctx.beginPath();
+  for (const drop of rain) {
+    const y=(drop.y+time*drop.speed)%2400-120;
+    const x=drop.x-y*.42;
+    ctx.moveTo(x,y);
+    ctx.lineTo(x-0.012*drop.speed,y+0.029*drop.speed);
+  }
+  ctx.stroke();
+  trail=trail.filter(p=>time-p.t<.45);
+  ctx.lineCap='round';
+  ctx.shadowColor='#ff386e';
+  ctx.shadowBlur=12;
+  ctx.strokeStyle='#ffb4cc';
+  for(let i=1;i<trail.length;i++) {
+    const p=trail[i];
+    ctx.globalAlpha=1-(time-p.t)/.45;
+    ctx.lineWidth=8*ctx.globalAlpha;
+    ctx.beginPath();
+    ctx.moveTo(trail[i-1].x,trail[i-1].y);
+    ctx.lineTo(p.x,p.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+let animationId;
+function updateAnimation() {
+  cancelAnimationFrame(animationId);
+  if (canvas.hidden || !canvas.dataset.loaded) return;
+  resize();
+  draw();
+  if (!paused) animationId = requestAnimationFrame(frame);
+}
+function frame(now) {
+  if (now-last >= 1000/60-1) {
+    time += Math.min((now-last)/1000,.06);
+    last = now;
+    draw();
+  }
+  animationId = requestAnimationFrame(frame);
+}
+Promise.all(layers.map(layer=>new Promise((resolve,reject)=>{
+  layer.image=new Image();
+  layer.image.onload=resolve;
+  layer.image.onerror=reject;
+  layer.image.src=`assets/${layer.id}.png`;
+
+}))).then(()=>{
+  statusLine.remove();
+  canvas.dataset.loaded=layers.length;
+  addEventListener('resize',updateAnimation);
+  canvas.onpointermove=e=>{
+    if(paused)return;
+    const point=new DOMPoint(e.clientX*canvas.width/innerWidth,e.clientY*canvas.height/innerHeight).matrixTransform(ctx.getTransform().inverse());
+    trail.push({x:point.x,y:point.y,t:time});
+    if(trail.length>80)trail.shift();
+  };
+  updateAnimation();
+}).catch(error=>{statusLine.textContent='加载失败，请保留完整的 assets 文件夹';console.error(error)});
