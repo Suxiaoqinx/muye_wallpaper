@@ -15,7 +15,7 @@ function resize() {
 function draw() {
   ctx.fillStyle = '#211b62';
   ctx.fillRect(0,0,3840,2160);
-  for (const layer of layers) {
+  if (!sceneEffects.paintRain(time)) for (const layer of layers) {
     const {id,x,y,w,h,r,sway,image} = layer;
     ctx.save();
     ctx.translate(x,y);
@@ -31,22 +31,20 @@ function draw() {
       ctx.drawImage(image,-w/2,-h/2,w,h);
     }
     ctx.restore();
-    if(id===16) {
-      ctx.save();
-      ctx.translate(343,1783);
-      ctx.rotate(0.72947);
-      ctx.scale(1.55,1);
-      ctx.fillStyle='rgba(255,224,230,.55)';
-      ctx.textAlign='center';
-      ctx.font='bold 134px monospace';
-      ctx.fillText(new Date().toTimeString().slice(0,5),0,0);
-      ctx.restore();
-    }
   }
+  ctx.save();
+  ctx.translate(343,1783);
+  ctx.rotate(.72947);
+  ctx.scale(1.55,1);
+  ctx.fillStyle='rgba(255,224,230,.55)';
+  ctx.textAlign='center';
+  ctx.font='bold 134px monospace';
+  ctx.fillText(new Date().toTimeString().slice(0,5),0,0);
+  ctx.restore();
   ctx.save();
   ctx.globalCompositeOperation='screen';
   const glow=ctx.createRadialGradient(2900,0,0,2900,0,2100);
-  glow.addColorStop(0,`rgba(255,196,207,${0.17+0.07*Math.sin(time*.8)})`);
+  glow.addColorStop(0,`rgba(255,196,207,${0.08+0.14*Math.pow(Math.max(0,Math.sin(time*.63)),32)})`);
   glow.addColorStop(1,'transparent');
   ctx.fillStyle=glow;
   ctx.fillRect(0,0,3840,2160);

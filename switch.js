@@ -8,6 +8,7 @@ for (let i = 0; i < 36; i++) {
   bubble.style.width = `${2+Math.random()**2*14}px`;
   bubble.style.animationDuration = `${9+Math.random()*16}s`;
   bubble.style.animationDelay = `${-25*Math.random()}s`;
+  if (i % 3 === 0) bubble.className = 'dust';
   ocean.append(bubble);
 }
 const mist = document.getElementById('furina3');
@@ -62,6 +63,7 @@ firefly.addEventListener('pointermove', event => {
 });
 for (const scene of document.querySelectorAll('.forest')) {
   scene.classList.toggle('paused', ocean.classList.contains('paused'));
+  if (scene.id === 'firefly4') continue;
   const fireworks = scene.id === 'firefly3';
   for (let i = 0; i < 48; i++) {
     const particle = document.createElement('i');
@@ -70,7 +72,7 @@ for (const scene of document.querySelectorAll('.forest')) {
       const group = Math.floor(i / 16);
       style.left = ['12%', '27%', '17%'][group];
       style.top = ['30%', '18%', '42%'][group];
-      style.color = ['#ffe1a5', '#99fff2', '#ffadde'][group];
+      style.color = ['#5bf5f5', '#99fff2', '#8deaea'][group];
       style.setProperty('--delay', `${-2 * group}s`);
       style.setProperty('--angle', `${i * 22.5}deg`);
       style.setProperty('--reach', `${6 + 7 * Math.random()}vmin`);
@@ -83,12 +85,6 @@ for (const scene of document.querySelectorAll('.forest')) {
     scene.append(particle);
   }
 }
-const starSea = document.getElementById('firefly4');
-starSea.addEventListener('pointermove', event => {
-  if (starSea.classList.contains('paused')) return;
-  starSea.style.setProperty('--x', `${1 - 2 * event.clientX / innerWidth}%`);
-  starSea.style.setProperty('--y', `${1 - 2 * event.clientY / innerHeight}%`);
-});
 // Keep the original button order for the arrow-key playlist.
 const nav = document.querySelector('nav');
 const groups = new Map();
@@ -155,10 +151,23 @@ nav.addEventListener('keydown', event => {
     choices[(choices.indexOf(event.target) + step + choices.length) % choices.length].focus();
   }
 });
+for (const scene of document.querySelectorAll('#firefly2,#firefly3')) {
+  let previous = -Infinity;
+  scene.addEventListener('pointermove', event => {
+    if (scene.classList.contains('paused') || event.timeStamp-previous<40) return;
+    previous = event.timeStamp;
+    const petal = document.createElement('b');
+    petal.style.left = event.clientX+'px';
+    petal.style.top = event.clientY+'px';
+    petal.onanimationend = () => petal.remove();
+    scene.append(petal);
+  });
+}
 let current;
 function selectScene(index) {
   if (!mist.hidden) mist.querySelectorAll('i').forEach(spark => spark.remove());
   if (!firefly.hidden) firefly.querySelectorAll('i').forEach(petal => petal.remove());
+  scenes[current]?.querySelectorAll('b').forEach(petal=>petal.remove());
   current = index;
   scenes.forEach((scene, i) => {
     scene.hidden = i !== index;
@@ -172,6 +181,7 @@ function selectScene(index) {
     trigger.title = active ? buttons[index].dataset.title : trigger.textContent;
   }
   document.title = buttons[index].dataset.title;
+  sceneEffects.select(scenes[index]);
   updateAnimation();
 }
 buttons.forEach((button, i) => {
@@ -191,6 +201,7 @@ addEventListener('keydown', event => {
   } else if (event.code === 'Space' && event.target.tagName !== 'BUTTON') {
     event.preventDefault();
     if (scenes[current].matches('#furina2, #furina3, #furina4, .embers, .sway, .forest')) scenes[current].classList.toggle('paused');
+    if (canvas.hidden) sceneEffects.refresh();
     if (!canvas.hidden) {
       paused = !paused;
       updateAnimation();
@@ -198,4 +209,5 @@ addEventListener('keydown', event => {
   }
 });
 selectScene(Math.max(0, scenes.findIndex(scene => scene.id === location.hash.slice(1))));
+
 
