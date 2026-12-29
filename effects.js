@@ -46,8 +46,9 @@ const sceneEffects = (() => {
       return 'map'+samplers.indexOf(key);
     }
     // Backtrack through each displacement in reverse pass order before sampling the image.
-    for (const {type,mask,aux,values:a} of effects) {
-      const m = mask ? `texture(${sampler(mask)},p)` : 'vec4(1.)';
+    for (const {type,mask,aux,tile,values:a} of effects) {
+      const coord = tile == null ? 'p' : `(.5*(clamp(p,.0003,.9997)+vec2(${tile%2}.,${Math.floor(tile/2)}.)))`;
+      const m = mask ? `texture(${sampler(mask)},${coord})` : 'vec4(1.)';
       const n = aux && sampler(aux);
       const num = x => Number(x).toFixed(8);
       const vec = x => x.split(' ').map(num).join(',');
@@ -219,6 +220,7 @@ const sceneEffects = (() => {
   }
   const pending=new Map();
   function reset() {
+    gl?.bindFramebuffer(gl.FRAMEBUFFER,null);
     cancelAnimationFrame(frame);surface.remove();active?.classList.remove('rendered');
     for (const free of resources) free();
     resources=[]; draws=[];
@@ -227,11 +229,11 @@ const sceneEffects = (() => {
     if (scene===active) return;
     const token=++generation;
     reset(); active=scene; cursor.fill(0);
-    if (!scene || ['furina','firefly4','furina3'].includes(scene.id)) return;
+    if (!scene || ['furina','firefly4','furina3','fanxuner'].includes(scene.id)) return;
     gl ??= surface.getContext('webgl2', {antialias:false, premultipliedAlpha:true});
     if (!gl) return;
     try {
-      const {maps,images,effects}=await bundle(scene.id);
+      const {maps,images,effects,emitters}=await bundle(scene.id);
       if (token!==generation) return;
       const decoded=await Promise.all(Object.entries({...maps,...images}).map(async ([key,url])=>
         [key,await load(images[key] || 'data:image/png;base64,'+url)]));
@@ -239,7 +241,8 @@ const sceneEffects = (() => {
       const sources=Object.fromEntries(decoded),textures={};
       for (const key of Object.keys(maps)) textures[key]=texture(sources[key],key.startsWith('effects/'));
       gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-      draws=scene===canvas ? layers.map(layer=>makeDraw(layer,sources[layer.id],effects[layer.id]||[],textures))
+      draws=scene.id==='furina5' ? [createFurina5(gl,texture(sources[0],false),textures,effects[0],emitters,resources)]
+        : scene===canvas ? layers.map(layer=>makeDraw(layer,sources[layer.id],effects[layer.id]||[],textures))
         : [makeDraw(null,sources[0],effects[0],textures)];
       if (scene!==canvas) scene.querySelector('img').after(surface);
       refresh();
@@ -259,4 +262,5 @@ const sceneEffects = (() => {
   return {select,refresh,register(id,data){pending.get(id)(data);pending.delete(id);cache.delete(id)},
     paintRain(seconds){if (active!==canvas || !draws.length) return false;render(seconds);ctx.drawImage(surface,0,0,3840,2160);return true;}};
 })();
+
 

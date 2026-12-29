@@ -8,6 +8,28 @@ try {
 } catch {
   // Storage may be blocked for local files or private browsing.
 }
+const mode = document.getElementById('device-mode');
+const movie = document.querySelector('#fanxuner video');
+const phone = navigator.userAgentData?.mobile || /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent) ||
+  matchMedia('(pointer: coarse) and (max-width: 1024px), (max-width: 600px)').matches;
+const lastScene = {desktop:saved?.scene, ...saved?.lastScene};
+mode.value = phone || saved?.mode === 'mobile' ? 'mobile' : 'desktop';
+let playlist = [];
+function syncMovie() {
+  const selected = scenes[current]?.id === 'fanxuner' && !staticMode.checked;
+  movie.hidden = !selected;
+  if (!selected || document.hidden || scenes[current].classList.contains('paused')) {
+    movie.pause();
+    if (!movie.readyState) movie.hidden = true;
+    return;
+  }
+  if (!movie.src) movie.src = 'assets/fanxuner.mp4';
+  movie.muted = true;
+  movie.play().catch(error => {
+    if (error.name !== 'AbortError') movie.hidden = true;
+  });
+}
+document.addEventListener('visibilitychange', syncMovie);
 staticMode.checked = saved?.staticMode === true;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pauses = {};
@@ -18,7 +40,7 @@ for (const scene of scenes) {
 }
 function saveSettings() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({scene: scenes[current].id, staticMode: staticMode.checked, pauses}));
+    localStorage.setItem(storageKey, JSON.stringify({mode: mode.value, lastScene, scene: scenes[current].id, staticMode: staticMode.checked, pauses}));
   } catch {
     // Keep the controls working even without persistent storage.
   }
@@ -178,13 +200,15 @@ nav.addEventListener('keydown', event => {
     closeMenu(true);
   } else if (['ArrowDown','ArrowUp'].includes(event.key)) {
     event.preventDefault();
-    const {choices} = expanded;
+    const choices = expanded.choices.filter(button => !button.hidden);
     const step = event.key === 'ArrowDown' ? 1 : -1;
     choices[(choices.indexOf(event.target) + step + choices.length) % choices.length].focus();
   }
 });
 let current;
 function selectScene(index) {
+  if (!playlist.includes(index)) index = playlist[0];
+  lastScene[mode.value] = scenes[index].id;
   scenes[current]?.querySelectorAll('#furina3 i, #firefly i, b').forEach(node => node.remove());
   current = index;
   scenes.forEach((scene, i) => {
@@ -200,7 +224,8 @@ function selectScene(index) {
   }
   document.title = buttons[index].dataset.title;
   document.documentElement.classList.toggle('static-mode', staticMode.checked);
-  if (!staticMode.checked) initParticles();
+  if (!staticMode.checked && mode.value === 'desktop') initParticles();
+  syncMovie();
   sceneEffects.select(staticMode.checked ? null : scenes[index]);
   syncSea();
   updateAnimation();
@@ -216,22 +241,38 @@ buttons.forEach((button, i) => {
     ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 });
 addEventListener('keydown', event => {
-  if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.target === mode || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
   if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
     event.preventDefault();
     const step = event.key === 'ArrowLeft' ? -1 : 1;
-    selectScene((current + step + scenes.length) % scenes.length);
+    selectScene(playlist[(playlist.indexOf(current) + step + playlist.length) % playlist.length]);
   } else if (event.code === 'Space' && !event.target.matches('button, input') && !staticMode.checked) {
     event.preventDefault();
     const scene = scenes[current];
     if (scene.id === 'furina') return;
     pauses[scene.id] = scene.classList.toggle('paused');
-    if (scene === canvas) updateAnimation();
+    if (scene.id === 'fanxuner') syncMovie();
+    else if (scene === canvas) updateAnimation();
     else if (scene.id === 'firefly4') syncSea();
     else sceneEffects.refresh();
     saveSettings();
   }
 });
-const linked = scenes.findIndex(scene => scene.id === location.hash.slice(1));
-const remembered = scenes.findIndex(scene => scene.id === saved?.scene);
-selectScene(linked >= 0 ? linked : Math.max(0, remembered));
+function applyMode(link = '') {
+  closeMenu();
+  const mobile = mode.value === 'mobile';
+  playlist = buttons.flatMap((button, i) => {
+    button.hidden = mobile && !button.hasAttribute('data-mobile');
+    return button.hidden ? [] : [i];
+  });
+  for (const {trigger, choices, panel} of menus) {
+    const available = choices.filter(button => !button.hidden);
+    trigger.hidden = available.length < 2;
+    if (available.length === 1) trigger.before(available[0]);
+    else panel.append(...choices);
+  }
+  const find = id => playlist.find(i => scenes[i].id === id);
+  selectScene(find(link) ?? find(lastScene[mode.value]) ?? playlist[0]);
+}
+mode.onchange = () => { applyMode(); mode.blur(); };
+applyMode(location.hash.slice(1));

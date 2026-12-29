@@ -88,8 +88,14 @@ footer input{margin:0;width:16px;height:16px;accent-color:#89dcff}
 .static-mode body>div::before,.static-mode body>div::after{content:none!important}
 .static-mode body>div i,.static-mode body>div b{display:none!important}
 .static-mode #firefly4 img:first-child{transform:none;transition:none}
+#furina5,#fanxuner{position:relative;overflow:hidden;height:100dvh;background:#131629}
+#fanxuner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#device-mode{font:inherit;color:inherit;background:#263044;border:1px solid #ffffff50;border-radius:12px;padding:6px 10px}
+nav [hidden]{display:none!important}
+nav{z-index:2;flex-wrap:wrap}
+@media(max-width:600px){footer{gap:4px 10px}footer span{display:none}nav{top:max(10px,env(safe-area-inset-top));left:10px;right:10px;max-width:none;width:fit-content;margin-left:auto}nav>button{padding:10px 14px}}
 </style>
-<canvas id="hanabi" aria-label="花火动态壁纸，空格暂停或继续，双击全屏"></canvas>
+<canvas hidden id="hanabi" aria-label="花火动态壁纸，空格暂停或继续，双击全屏"></canvas>
 <img id="furina" hidden loading="lazy" src="assets/furina.jpg" alt="芙宁娜，画师：void新神殿下" draggable="false">
 <div id="furina2" hidden>
   <img src="assets/furina2.png" loading="lazy" alt="芙宁娜2" draggable="false">
@@ -123,8 +129,16 @@ footer input{margin:0;width:16px;height:16px;accent-color:#89dcff}
   <canvas hidden aria-hidden="true"></canvas>
   <img src="assets/firefly4-text.png" loading="lazy" alt="流萤·末光" draggable="false">
 </div>
-<output>正在加载花火…</output>
+<div id="furina5" hidden>
+  <img src="assets/furina5.png" alt="芙宁娜5 · 水之心" loading="lazy" draggable="false">
+</div>
+<div id="fanxuner" hidden>
+  <img src="assets/fanxuner.jpg" alt="梵醺儿" loading="lazy" draggable="false">
+  <video hidden muted loop playsinline preload="none" aria-hidden="true"></video>
+</div>
+<output hidden>正在加载花火…</output>
 <footer>
+  <label>显示 <select id="device-mode" autocomplete="off"><option value="desktop">电脑</option><option value="mobile">手机</option></select></label>
   <label><input type="checkbox" id="static-mode" autocomplete="off">禁用所有特效</label>
   <span>开发者：苏晓晴</span>
   <span>项目地址：<a href="https://github.com/Suxiaoqinx/muye_wallpaper" target="_blank" rel="noopener noreferrer">Suxiaoqinx/muye_wallpaper</a></span>
@@ -142,15 +156,19 @@ footer input{margin:0;width:16px;height:16px;accent-color:#89dcff}
   <button aria-controls="firefly2" data-title="流萤2 · 落樱" aria-pressed="false">流萤2</button>
   <button aria-controls="firefly3" data-title="流萤3 · 烟花" aria-pressed="false">流萤3</button>
   <button aria-controls="firefly4" data-title="流萤4 · 星海" aria-pressed="false">流萤4</button>
+  <button aria-controls="furina5" data-mobile data-title="芙宁娜5 · 水之心" aria-pressed="false">芙宁娜5</button>
+  <button aria-controls="fanxuner" data-mobile data-title="梵醺儿" aria-pressed="false">梵醺儿</button>
 </nav>
 <script src="layers.js"></script>
 <script src="assets/rain-motion.js"></script>
 <script src="puppet.js"></script>
+<script src="furina5.js"></script>
 <script src="effects.js"></script>
 <script src="wallpaper.js"></script>
 <script src="star-sea.js"></script>
 <script src="switch.js"></script>
 </html>
+
 
 
 
