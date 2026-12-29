@@ -72,6 +72,9 @@ nav .choices{position:absolute;top:calc(100% + 8px);right:0;box-sizing:border-bo
 nav .choices button{display:block;width:100%;text-align:left;border-radius:12px;padding:10px 14px}
 nav .choices button[aria-pressed=true]::after{content:"✓";float:right}
 @media(max-width:440px){nav{left:8px;right:8px;max-width:none}nav>button{flex:auto;padding:9px 3px;font-size:13px}}
+footer{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px);box-sizing:border-box;display:flex;flex-wrap:wrap;gap:4px 14px;padding:7px 12px;background:#101522bb;border:1px solid #ffffff40;border-radius:16px;backdrop-filter:blur(12px);font-size:12px}
+footer a{color:inherit;text-underline-offset:3px;overflow-wrap:anywhere}
+footer a:hover,footer a:focus-visible{color:#89dcff}
 </style>
 <canvas id="hanabi" aria-label="花火动态壁纸，空格暂停或继续，双击全屏"></canvas>
 <img id="furina" hidden src="assets/furina.jpg" alt="芙宁娜，画师：void新神殿下" draggable="false">
@@ -107,6 +110,10 @@ nav .choices button[aria-pressed=true]::after{content:"✓";float:right}
   <img src="assets/firefly4-text.png" loading="lazy" alt="流萤·末光" draggable="false">
 </div>
 <output>正在加载花火…</output>
+<footer>
+  <span>开发者：苏晓晴</span>
+  <span>项目地址：<a href="https://github.com/Suxiaoqinx/muye_wallpaper" target="_blank" rel="noopener noreferrer">Suxiaoqinx/muye_wallpaper</a></span>
+</footer>
 <nav aria-label="选择壁纸，左右键切换">
   <button aria-controls="hanabi" data-title="花火 · 雨幕" aria-pressed="true">花火</button>
   <button aria-controls="furina" data-title="芙宁娜 · 画师：void新神殿下" aria-pressed="false">芙宁娜</button>
