@@ -1,4 +1,4 @@
-﻿function createSnow(scene, preset) {
+function createSnow(scene, preset) {
   const sheet = scene.querySelector('.snow');
   const context = sheet.getContext('2d');
   const [sx,sy] = preset.scale.split(' ').map(Number);
@@ -8,16 +8,42 @@
   const [,sway,fade] = preset.operator;
   const vector = str => str.split(' ').map(Number);
   const random = (a,b) => a+(b-a)*Math.random();
+  // Bake the soft edges once instead of blurring hundreds of flakes every frame.
+  const sprites = Array.from({length: 6}, (_, variant) => {
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 64;
+    const brush = sprite.getContext('2d');
+    brush.translate(32,32);
+    brush.rotate(variant * 1.19);
+    brush.scale(1, .62 + .12 * (variant % 3));
+    const glow = brush.createRadialGradient(0,0,0,0,0,31);
+    glow.addColorStop(0, 'rgba(246,250,255,.82)');
+    glow.addColorStop(.32, 'rgba(232,242,255,.46)');
+    glow.addColorStop(.68, 'rgba(222,237,255,.12)');
+    glow.addColorStop(1, 'rgba(220,235,255,0)');
+    brush.fillStyle = glow;
+    brush.fillRect(-32,-32,64,64);
+    for (let i=0; i<6; i++) {
+      brush.rotate(Math.PI/3);
+      const reach = 6 + 6*Math.sin(variant + i*2.4);
+      const lobe = brush.createRadialGradient(reach,0,0,reach,0,13);
+      lobe.addColorStop(0, 'rgba(255,255,255,.36)');
+      lobe.addColorStop(1, 'rgba(255,255,255,0)');
+      brush.fillStyle = lobe;
+      brush.fillRect(reach-13,-13,26,26);
+    }
+    return sprite;
+  });
   const flakes = Array.from({length:preset.maxcount},(_,i)=>{
     const [vx,vy] = vector(velocity.min).map((a,k)=>random(a,vector(velocity.max)[k]));
     const radius=random(source.distancemin,source.distancemax);
     const angle=random(0,2*Math.PI);
     const shade=Math.random();
-    const rgb=vector(tint.min).map((a,k)=>Math.round(a+(vector(tint.max)[k]-a)*shade));
+    const brightness = (vector(tint.min)[0] + (vector(tint.max)[0]-vector(tint.min)[0])*shade)/255;
     return {start:i/source.rate,life:random(life.min,life.max),size:random(size.min,size.max),
       x:radius*Math.cos(angle),y:vector(source.origin)[1]+radius*Math.sin(angle)*vector(source.directions)[1],
       vx,vy,phase:random(sway.phasemin,sway.phasemax),frequency:random(sway.frequencymin,sway.frequencymax),
-      amplitude:random(sway.scalemin,sway.scalemax),color:`rgb(${rgb})`};
+      amplitude:random(sway.scalemin,sway.scalemax),brightness,sprite:sprites[i%sprites.length]};
   });
   return seconds=>{
     const pixelRatio=Math.min(2,devicePixelRatio);
@@ -33,9 +59,10 @@
       const a=age*flake.frequency+flake.phase;
       const x=ox+sx*(flake.x+flake.vx*age+flake.amplitude*Math.sin(a));
       const y=oy+sy*(flake.y+flake.vy*age+.5*flake.amplitude*Math.cos(a));
-      context.globalAlpha=Math.min(1,age/(fade.fadeintime*flake.life));
-      context.fillStyle=flake.color;
-      context.beginPath();context.arc(x,y,flake.size*.5,0,2*Math.PI);context.fill();
+      const depth = flake.size / size.max;
+      const span = Math.max(2.5/scale, flake.size*(1.8 + .55*depth));
+      context.globalAlpha = Math.min(1,age/(fade.fadeintime*flake.life)) * flake.brightness * (1-.35*depth);
+      context.drawImage(flake.sprite,x-span/2,y-span/2,span,span);
     }
   };
 }

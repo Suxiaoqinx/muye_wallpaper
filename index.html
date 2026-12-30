@@ -7,8 +7,18 @@
 body{margin:0;background:#28141e;color:white;overflow:hidden;font:14px system-ui}
 canvas,img{width:100vw;height:100dvh;object-fit:cover;touch-action:none}
 canvas:not([hidden]),img:not([hidden]){display:block}
-output{position:fixed;inset:45% 0;text-align:center;pointer-events:none}
-nav{position:fixed;top:16px;right:16px;display:flex;gap:4px;padding:4px;background:#10152299;border:1px solid #ffffff40;border-radius:24px;backdrop-filter:blur(12px)}
+#wallpaper-loader{position:fixed;inset:0;z-index:1;pointer-events:none;display:grid;place-items:center;overflow:hidden;background:#151827;transition:none}
+#wallpaper-loader.ready{opacity:0;visibility:hidden;transition:opacity .32s ease,visibility .32s}
+#wallpaper-loader::before{content:"";position:absolute;inset:-25px;background:linear-gradient(#10142555,#10142588),var(--preview,radial-gradient(ellipse at top,#574065,#152338)) center/cover;filter:blur(12px)}
+#wallpaper-loader .loading-card{position:relative;display:grid;justify-items:center;gap:12px;padding:22px 28px;background:#101522a6;border:1px solid #ffffff30;border-radius:22px;box-shadow:0 12px 42px #0002}
+.loading-card::before{content:"";width:28px;height:28px;border:3px solid #ffffff30;border-top-color:#bdeaff;border-radius:50%;animation:loading-spin .85s linear infinite}
+@keyframes loading-spin{to{transform:rotate(360deg)}}
+.loading-card strong{font-size:16px;letter-spacing:.08em}
+.loading-card output{font-size:13px;color:#e1eaff}
+#wallpaper-loader button{pointer-events:auto;background:#fff;color:#192636}
+#wallpaper-loader.ready button{pointer-events:none}
+#wallpaper-loader.failed .loading-card::before{display:none}
+@media(prefers-reduced-motion:reduce){#wallpaper-loader.ready{transition:none}.loading-card::before{animation:none}}
 button{font:inherit;border:0;background:none;color:white;border-radius:20px;padding:8px 16px;cursor:pointer}
 button:hover{background:#ffffff22}
 button[aria-pressed=true]{color:#172033;background:#fff}
@@ -19,7 +29,6 @@ button[aria-pressed=true]{color:#172033;background:#fff}
 @keyframes light{to{opacity:.3;transform:translateX(4%)}}
 #furina2.paused i,#furina2.paused::before{animation-play-state:paused}
 @media(max-width:360px){button{padding:8px 10px}}
-nav{max-width:calc(100vw - 42px);flex-wrap:wrap;justify-content:center}
 #furina3{position:relative;overflow:hidden}
 #furina3::before,#furina3::after{content:"";position:absolute;inset:-15%;pointer-events:none;background:radial-gradient(ellipse 30% 12% at 44% 28%,#ffecd033,transparent);animation:mist 14s ease-in-out infinite alternate}
 #furina3::after{background:radial-gradient(ellipse 26% 16% at 71% 33%,#fff5e42b,transparent);animation:mist 19s ease-in-out infinite alternate-reverse}
@@ -63,18 +72,6 @@ nav{max-width:calc(100vw - 42px);flex-wrap:wrap;justify-content:center}
 #firefly2 i:nth-child(even){top:var(--top);width:3px;height:3px;background:#eaffff;border-radius:50%;box-shadow:0 0 7px #74ffed;animation:glimmer var(--speed) ease-in-out var(--delay) infinite}
 @keyframes glimmer{0%,100%{opacity:0}50%{opacity:1;transform:translateY(-3vh)}}
 .forest.paused i{animation-play-state:paused!important}
-nav{flex-wrap:nowrap;overflow:visible}
-nav button{white-space:nowrap;cursor:pointer}
-nav button:focus-visible{outline:2px solid #89dcff;outline-offset:1px}
-nav button[aria-expanded]::after{content:"";display:inline-block;width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg);margin-left:8px}
-nav button[aria-expanded=true]::after{transform:rotate(225deg)}
-nav .choices{position:absolute;top:calc(100% + 8px);right:0;box-sizing:border-box;width:100%;padding:6px;border:1px solid #ffffff40;border-radius:18px;background:#101522ed;box-shadow:0 8px 28px #0003;max-height:calc(100dvh - 90px);overflow:auto}
-nav .choices button{display:block;width:100%;text-align:left;border-radius:12px;padding:10px 14px}
-nav .choices button[aria-pressed=true]::after{content:"✓";float:right}
-@media(max-width:440px){nav{left:8px;right:8px;max-width:none}nav>button{flex:auto;padding:9px 3px;font-size:13px}}
-footer{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px);box-sizing:border-box;display:flex;flex-wrap:wrap;gap:4px 14px;padding:7px 12px;background:#101522bb;border:1px solid #ffffff40;border-radius:16px;backdrop-filter:blur(12px);font-size:12px}
-footer a{color:inherit;text-underline-offset:3px;overflow-wrap:anywhere}
-footer a:hover,footer a:focus-visible{color:#89dcff}
 .scene-render{position:absolute;inset:0;pointer-events:none}
 .rendered.sway::before,.rendered.embers::after,#furina4.rendered::after,#hutao.rendered i{display:none}
 #furina2.rendered::before{z-index:1;pointer-events:none}
@@ -82,23 +79,32 @@ footer a:hover,footer a:focus-visible{color:#89dcff}
 #furina2 i.dust{border:none;background:#abffff;box-shadow:0 0 6px #5bffff;width:3px!important}
 #firefly i,#firefly2 b,#firefly3 b{position:absolute;pointer-events:none;background:linear-gradient(135deg,white,#42fafa);width:10px;height:6px;border-radius:90% 5%;box-shadow:0 0 8px #35e9ff;animation:petal 1.3s ease-out forwards}
 .forest.paused b{animation-play-state:paused!important}
-footer{align-items:center}
-footer label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:28px;font-size:14px}
-footer input{margin:0;width:16px;height:16px;accent-color:#89dcff}
 .static-mode body>div::before,.static-mode body>div::after{content:none!important}
 .static-mode body>div i,.static-mode body>div b{display:none!important}
 .static-mode #firefly4 img:first-child{transform:none;transition:none}
 #furina5,#fanxuner,#fanxuner2{position:relative;overflow:hidden;height:100dvh;background:#131629}
 #device-mode{font:inherit;color:inherit;background:#263044;border:1px solid #ffffff50;border-radius:12px;padding:6px 10px}
-nav [hidden]{display:none!important}
-nav{z-index:2;flex-wrap:wrap}
-@media(max-width:600px){footer{gap:4px 10px}footer span{display:none}nav{top:max(10px,env(safe-area-inset-top));left:10px;right:10px;max-width:none;width:fit-content;margin-left:auto}nav>button{padding:10px 14px}}
 @font-face{font-family:VCR;src:url(assets/vcr.ttf)}
 .winter{position:relative;height:100dvh;overflow:hidden}
 .winter .snow,.winter time{position:absolute;pointer-events:none}
 .winter .snow{inset:0}
 .winter time{left:1.64%;bottom:12%;white-space:pre;font:clamp(14px,2.1vw,80px)/1.1 VCR,monospace;color:white;text-shadow:0 1px 4px #0009}
 .static-mode .winter time,.static-mode .winter canvas.snow{display:none}
+#settings{position:fixed;z-index:3;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
+#settings-toggle,#settings-panel{background:#101725e8;border:1px solid #ffffff35;box-shadow:0 8px 32px #0003;backdrop-filter:blur(18px)}
+#settings-toggle{display:flex;align-items:center;gap:8px;margin-left:auto;min-height:44px;padding:0 16px;border-radius:24px}
+#settings-toggle:hover,#settings-toggle[aria-expanded=true]{background:#30445aee}
+#settings :focus-visible{outline:2px solid #a6e4ff;outline-offset:1px}
+#settings-panel{box-sizing:border-box;width:min(370px,calc(100vw - 32px));max-height:calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;margin-top:9px;padding:16px;border-radius:20px;color-scheme:dark}
+#settings-panel label{display:flex;justify-content:space-between;align-items:center;min-height:42px;cursor:pointer}
+#static-mode{width:18px;height:18px;accent-color:#a6e4ff}
+#settings-panel h2{font-size:16px;margin:0 0 6px}
+#settings-panel nav{margin:10px 0 16px;border-top:1px solid #ffffff24}
+#settings-panel h3{font-size:13px;color:#b2cadd;margin:14px 0 6px}
+#settings-panel nav button{border:1px solid #ffffff2b;border-radius:12px;padding:9px 12px;min-height:40px;margin:2px 4px 2px 0}
+#settings-panel nav button[aria-pressed=true]::before{content:'✓ ';font-weight:bold}
+#settings-panel footer{border-top:1px solid #ffffff24;padding-top:10px;display:grid;gap:4px;color:#b8c6d5;font-size:12px;overflow-wrap:anywhere}
+#settings-panel a{color:#bee7ff}
 </style>
 <canvas hidden id="hanabi" aria-label="花火动态壁纸，空格暂停或继续，双击全屏"></canvas>
 <img id="furina" hidden loading="lazy" src="assets/furina.jpg" alt="芙宁娜，画师：void新神殿下" draggable="false">
@@ -118,7 +124,7 @@ nav{z-index:2;flex-wrap:wrap}
   <img src="assets/hanabi1.png" alt="花火1" loading="lazy" draggable="false">
 </div>
 <div class="sway" id="firefly" hidden>
-  <img src="assets/firefly.png" loading="lazy" alt="流萤" loading="lazy" draggable="false">
+  <img src="assets/firefly.png" loading="lazy" alt="流萤" draggable="false">
 </div>
 <div class="sway" id="hanabi2" hidden>
   <img src="assets/hanabi2.jpg" alt="花火2" loading="lazy" draggable="false">
@@ -151,13 +157,23 @@ nav{z-index:2;flex-wrap:wrap}
   <img src="assets/fanxuner4.png" loading="lazy" alt="梵醺儿4 · 冷雨独饮" draggable="false">
   <time aria-label="本地时间和日期"></time>
 </div>
-<output hidden>正在加载花火…</output>
-<footer>
+<section id="wallpaper-loader" aria-label="壁纸加载状态">
+  <div class="loading-card">
+    <strong>幕野 · MUYE</strong>
+    <output role="status">正在加载壁纸…</output>
+    <button type="button" hidden>重试</button>
+  </div>
+</section>
+<aside id="settings" aria-label="壁纸设置">
+<button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings-panel">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+    <path d="M3 6h4m6 0h8M3 18h8m6 0h4"/><circle cx="10" cy="6" r="3"/><circle cx="14" cy="18" r="3"/>
+  </svg>设置
+</button>
+<section id="settings-panel" hidden aria-labelledby="settings-title">
+  <h2 id="settings-title">壁纸设置</h2>
   <label>显示 <select id="device-mode" autocomplete="off"><option value="desktop">电脑</option><option value="mobile">手机</option></select></label>
   <label><input type="checkbox" id="static-mode" autocomplete="off">禁用所有特效</label>
-  <span>开发者：苏晓晴</span>
-  <span>项目地址：<a href="https://github.com/Suxiaoqinx/muye_wallpaper" target="_blank" rel="noopener noreferrer">Suxiaoqinx/muye_wallpaper</a></span>
-</footer>
 <nav aria-label="选择壁纸，左右键切换">
   <button aria-controls="hanabi" data-title="花火 · 雨幕" aria-pressed="true">花火</button>
   <button aria-controls="furina" data-title="芙宁娜 · 画师：void新神殿下" aria-pressed="false">芙宁娜</button>
@@ -177,20 +193,20 @@ nav{z-index:2;flex-wrap:wrap}
   <button aria-controls="fanxuner3" data-title="梵醺儿3 · 冬雪" aria-pressed="false">梵醺儿3</button>
   <button aria-controls="fanxuner4" data-title="梵醺儿4 · 冷雨独饮" aria-pressed="false">梵醺儿4</button>
 </nav>
-<script src="layers.js"></script>
-<script src="assets/rain-motion.js"></script>
-<script src="puppet.js"></script>
-<script src="furina5.js"></script>
-<script src="vesper.js"></script>
-<script src="winter.js"></script>
-<script src="effects.js"></script>
-<script src="wallpaper.js"></script>
-<script src="star-sea.js"></script>
-<script src="switch.js"></script>
+<footer>
+  <span>开发者：苏晓晴</span>
+  <span>项目地址：<a href="https://github.com/Suxiaoqinx/muye_wallpaper" target="_blank" rel="noopener noreferrer">Suxiaoqinx/muye_wallpaper</a></span>
+</footer>
+</section>
+</aside>
+<script defer src="layers.js"></script>
+<script defer src="assets/rain-motion.js"></script>
+<script defer src="puppet.js"></script>
+<script defer src="furina5.js"></script>
+<script defer src="vesper.js"></script>
+<script defer src="winter.js"></script>
+<script defer src="effects.js"></script>
+<script defer src="wallpaper.js"></script>
+<script defer src="star-sea.js"></script>
+<script defer src="switch.js"></script>
 </html>
-
-
-
-
-
-

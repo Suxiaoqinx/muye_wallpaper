@@ -131,64 +131,98 @@ for (const button of buttons) {
   if (!groups.has(name)) groups.set(name, []);
   groups.get(name).push(button);
 }
-const menus = [];
-let expanded;
-function closeMenu(restoreFocus = false) {
-  if (!expanded) return;
-  const {trigger, panel} = expanded;
-  expanded = null;
-  trigger.setAttribute('aria-expanded', 'false');
-  panel.hidden = true;
-  if (restoreFocus) trigger.focus();
-}
+const settings = document.getElementById('settings');
+const toggle = document.getElementById('settings-toggle');
+const panel = document.getElementById('settings-panel');
+const sections = [];
 for (const [name, choices] of groups) {
-  if (choices.length === 1) continue;
-  const trigger = document.createElement('button');
-  const panel = document.createElement('div');
-  panel.className = 'choices';
-  panel.id = `choices-${menus.length}`;
-  panel.hidden = true;
-  panel.setAttribute('role', 'group');
-  panel.setAttribute('aria-label', `${name}壁纸`);
-  trigger.textContent = name;
-  trigger.setAttribute('aria-controls', panel.id);
-  trigger.setAttribute('aria-expanded', 'false');
-  choices[0].before(trigger, panel);
+  const section = document.createElement('section');
+  const title = document.createElement('h3');
+  title.textContent = name;
+  section.append(title);
   for (const choice of choices) {
-    const title = choice.dataset.title.split(' · ')[1];
-    if (title && !title.startsWith('画师')) choice.append(` · ${title}`);
-    panel.append(choice);
+    const subtitle = choice.dataset.title.split(' · ')[1];
+    if (subtitle && !subtitle.startsWith('画师')) choice.textContent = subtitle;
+    choice.setAttribute('aria-label', choice.dataset.title);
+    section.append(choice);
   }
-  const menu = {trigger, panel, choices};
-  menus.push(menu);
-  trigger.onclick = () => {
-    const opening = expanded !== menu;
-    closeMenu();
-    if (!opening) return;
-    expanded = menu;
-    panel.hidden = false;
-    trigger.setAttribute('aria-expanded', 'true');
-    (panel.querySelector('[aria-pressed=true]') || choices[0]).focus();
-  };
+  nav.append(section);
+  sections.push({section, choices});
 }
+function setSettingsOpen(open, restoreFocus = false) {
+  panel.hidden = !open;
+  toggle.setAttribute('aria-expanded', String(open));
+  if (open) panel.scrollTop = 0;
+  if (restoreFocus) toggle.focus({preventScroll:true});
+}
+toggle.onclick = () => setSettingsOpen(panel.hidden);
 document.addEventListener('pointerdown', event => {
-  if (!nav.contains(event.target)) closeMenu();
+  if (!panel.hidden && !settings.contains(event.target)) setSettingsOpen(false);
 });
-nav.addEventListener('focusout', event => {
-  if (!nav.contains(event.relatedTarget)) closeMenu();
+document.addEventListener('focusin', event => {
+  if (!panel.hidden && !settings.contains(event.target)) setSettingsOpen(false);
+});
+document.addEventListener('keydown', event => {
+  if (!panel.hidden && event.key === 'Escape') setSettingsOpen(false, true);
 });
 nav.addEventListener('keydown', event => {
-  if (!expanded) return;
-  if (event.key === 'Escape') {
-    event.preventDefault();
-    closeMenu(true);
-  } else if (['ArrowDown','ArrowUp'].includes(event.key)) {
-    event.preventDefault();
-    const choices = expanded.choices.filter(button => !button.hidden);
-    const step = event.key === 'ArrowDown' ? 1 : -1;
-    choices[(choices.indexOf(event.target) + step + choices.length) % choices.length].focus();
-  }
+  if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
+  event.preventDefault();
+  const choices = [...nav.querySelectorAll('button:not([hidden])')];
+  const step = event.key === 'ArrowDown' ? 1 : -1;
+  choices[(choices.indexOf(event.target) + step + choices.length) % choices.length].focus();
 });
+const loader = document.getElementById('wallpaper-loader');
+const message = loader.querySelector('output');
+const retry = loader.querySelector('button');
+let pendingLoad;
+let slowTimer;
+
+function showWallpaper(scene, title) {
+  const request = pendingLoad = {};
+  clearTimeout(slowTimer);
+  const images = scene.matches('img') ? [scene] : [...scene.querySelectorAll('img')];
+  const ready = scene === canvas ? canvas.dataset.loaded : images.every(img => img.complete && img.naturalWidth);
+  if (ready && loader.classList.contains('ready')) return;
+
+  loader.style.setProperty('--preview', `url("assets/previews/${scene.id}.jpg")`);
+  loader.querySelector('strong').textContent = title;
+  message.textContent = '正在加载壁纸…';
+  retry.hidden = true;
+  loader.classList.remove('ready', 'failed');
+  slowTimer = setTimeout(() => {
+    message.textContent = '加载较慢，可重试或切换壁纸';
+    retry.hidden = false;
+  }, 8000);
+
+  // Only the selected scene may dismiss the preview, even after A → B → A.
+  const base = scene === canvas ? loadLayers() : Promise.all(images.map(img => {
+    img.loading = 'eager';
+    img.fetchPriority = 'high';
+    return img.decode();
+  }));
+  base.then(() => {
+    if (pendingLoad !== request) return;
+    clearTimeout(slowTimer);
+    loader.classList.add('ready');
+    retry.hidden = true;
+    message.textContent = '';
+  }).catch(() => {
+    if (pendingLoad !== request) return;
+    clearTimeout(slowTimer);
+    loader.classList.add('failed');
+    message.textContent = '壁纸加载失败，请重试或切换壁纸';
+    retry.hidden = false;
+  });
+}
+retry.onclick = () => {
+  const scene = scenes[current];
+  if (scene === canvas) layerRequest = null;
+  else for (const img of scene.matches('img') ? [scene] : scene.querySelectorAll('img')) {
+    img.src = img.src;
+  }
+  showWallpaper(scene, buttons[current].dataset.title);
+};
 let current;
 function selectScene(index) {
   if (!playlist.includes(index)) index = playlist[0];
@@ -199,13 +233,7 @@ function selectScene(index) {
     scene.hidden = i !== index;
     buttons[i].setAttribute('aria-pressed', i === index);
   });
-  statusLine.hidden = canvas.hidden;
-  closeMenu(nav.contains(document.activeElement));
-  for (const {trigger, choices} of menus) {
-    const active = choices.includes(buttons[index]);
-    trigger.setAttribute('aria-pressed', active);
-    trigger.title = active ? buttons[index].dataset.title : trigger.textContent;
-  }
+  showWallpaper(scenes[index], buttons[index].dataset.title);
   document.title = buttons[index].dataset.title;
   document.documentElement.classList.toggle('static-mode', staticMode.checked);
   if (!staticMode.checked && mode.value === 'desktop') initParticles();
@@ -219,7 +247,8 @@ staticMode.onchange = () => selectScene(current);
 buttons.forEach((button, i) => {
   button.onclick = event => {
     selectScene(i);
-    if (event.detail && nav.contains(document.activeElement)) document.activeElement.blur();
+    setSettingsOpen(false, !event.detail);
+    if (event.detail) button.blur();
   };
   scenes[i].ondblclick = () => document.fullscreenElement
     ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -230,7 +259,7 @@ addEventListener('keydown', event => {
     event.preventDefault();
     const step = event.key === 'ArrowLeft' ? -1 : 1;
     selectScene(playlist[(playlist.indexOf(current) + step + playlist.length) % playlist.length]);
-  } else if (event.code === 'Space' && !event.target.matches('button, input') && !staticMode.checked) {
+  } else if (event.code === 'Space' && ((event.target === toggle && panel.hidden && !toggle.matches(':focus-visible')) || !event.target.matches('button, input')) && !staticMode.checked) {
     event.preventDefault();
     const scene = scenes[current];
     if (scene.id === 'furina') return;
@@ -243,21 +272,16 @@ addEventListener('keydown', event => {
   }
 });
 function applyMode(link = '') {
-  closeMenu();
   const mobile = mode.value === 'mobile';
   playlist = buttons.flatMap((button, i) => {
     button.hidden = mobile && !button.hasAttribute('data-mobile');
     return button.hidden ? [] : [i];
   });
-  for (const {trigger, choices, panel} of menus) {
-    const available = choices.filter(button => !button.hidden);
-    trigger.hidden = available.length < 2;
-    if (available.length === 1) trigger.before(available[0]);
-    else panel.append(...choices);
+  for (const {section, choices} of sections) {
+    section.hidden = choices.every(button => button.hidden);
   }
   const find = id => playlist.find(i => scenes[i].id === id);
   selectScene(find(link) ?? find(lastScene[mode.value]) ?? playlist[0]);
 }
-mode.onchange = () => { applyMode(); mode.blur(); };
+mode.onchange = () => applyMode();
 applyMode(location.hash.slice(1));
-

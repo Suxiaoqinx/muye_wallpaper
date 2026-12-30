@@ -1,6 +1,6 @@
 ﻿const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d', {alpha:false});
-const statusLine = document.querySelector('output');
+
 let rain;
 function createRain() {
   return Array.from({length:720}, () => ({x:Math.random()*4800, y:Math.random()*2400, speed:900+Math.random()*1700}));
@@ -84,7 +84,7 @@ function updateAnimation() {
   if (staticMode.checked) trail = [];
   if (canvas.hidden) return;
   if (!canvas.dataset.loaded) {
-    if (!loading) loadLayers();
+    loadLayers().catch(() => {});
     return;
   }
   resize();
@@ -99,17 +99,17 @@ function frame(now) {
   }
   animationId = requestAnimationFrame(frame);
 }
-let loading = false;
+let layerRequest;
 function loadLayers() {
-  loading = true;
-  Promise.all(layers.map(layer=>new Promise((resolve,reject)=>{
-    layer.image=new Image();
-    layer.image.onload=resolve;
-    layer.image.onerror=reject;
-    layer.image.src=`assets/${layer.id}.png`;
-
-  }))).then(()=>{
-    statusLine.remove();
+  if (layerRequest) return layerRequest;
+  const request = Promise.all(layers.map(layer=>new Promise((resolve,reject)=>{
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = `assets/${layer.id}.png`;
+  }))).then(images=>{
+    if (layerRequest !== request) return;
+    layers.forEach((layer, i) => { layer.image = images[i]; });
     canvas.dataset.loaded=layers.length;
     addEventListener('resize',updateAnimation);
     canvas.onpointermove=e=>{
@@ -119,5 +119,10 @@ function loadLayers() {
       if(trail.length>80)trail.shift();
     };
     updateAnimation();
-  }).catch(error=>{statusLine.textContent='加载失败，请保留完整的 assets 文件夹';console.error(error)});
+  }).catch(error => {
+    if (layerRequest === request) layerRequest = null;
+    throw error;
+  });
+  layerRequest = request;
+  return request;
 }
