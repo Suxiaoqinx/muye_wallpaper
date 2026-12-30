@@ -1,6 +1,9 @@
 <script setup>
 import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
 
+const platform = import.meta.env.VITE_BUILD_PLATFORM?.trim().toLowerCase()
+const buildPlatform = platform === 'esa' ? 'ESA' : platform === 'edgeone' ? 'EdgeOne' : ''
+
 const mode = defineModel('mode')
 const staticMode = defineModel('staticMode')
 const props = defineProps({ playlist: Array, current: Object })
@@ -75,6 +78,7 @@ onBeforeUnmount(() => events.abort())
       <footer>
         <span>开发者：苏晓晴</span>
         <span>项目地址：<a href="https://github.com/Suxiaoqinx/muye_wallpaper" target="_blank" rel="noopener noreferrer">Suxiaoqinx/muye_wallpaper</a></span>
+        <span v-if="buildPlatform">当前构建于 {{ buildPlatform }}</span>
       </footer>
     </section>
   </aside>
