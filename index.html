@@ -88,12 +88,17 @@ footer input{margin:0;width:16px;height:16px;accent-color:#89dcff}
 .static-mode body>div::before,.static-mode body>div::after{content:none!important}
 .static-mode body>div i,.static-mode body>div b{display:none!important}
 .static-mode #firefly4 img:first-child{transform:none;transition:none}
-#furina5,#fanxuner{position:relative;overflow:hidden;height:100dvh;background:#131629}
-#fanxuner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#furina5,#fanxuner,#fanxuner2{position:relative;overflow:hidden;height:100dvh;background:#131629}
 #device-mode{font:inherit;color:inherit;background:#263044;border:1px solid #ffffff50;border-radius:12px;padding:6px 10px}
 nav [hidden]{display:none!important}
 nav{z-index:2;flex-wrap:wrap}
 @media(max-width:600px){footer{gap:4px 10px}footer span{display:none}nav{top:max(10px,env(safe-area-inset-top));left:10px;right:10px;max-width:none;width:fit-content;margin-left:auto}nav>button{padding:10px 14px}}
+@font-face{font-family:VCR;src:url(assets/vcr.ttf)}
+.winter{position:relative;height:100dvh;overflow:hidden}
+.winter .snow,.winter time{position:absolute;pointer-events:none}
+.winter .snow{inset:0}
+.winter time{left:1.64%;bottom:12%;white-space:pre;font:clamp(14px,2.1vw,80px)/1.1 VCR,monospace;color:white;text-shadow:0 1px 4px #0009}
+.static-mode .winter time,.static-mode .winter canvas.snow{display:none}
 </style>
 <canvas hidden id="hanabi" aria-label="花火动态壁纸，空格暂停或继续，双击全屏"></canvas>
 <img id="furina" hidden loading="lazy" src="assets/furina.jpg" alt="芙宁娜，画师：void新神殿下" draggable="false">
@@ -133,8 +138,18 @@ nav{z-index:2;flex-wrap:wrap}
   <img src="assets/furina5.png" alt="芙宁娜5 · 水之心" loading="lazy" draggable="false">
 </div>
 <div id="fanxuner" hidden>
-  <img src="assets/fanxuner.jpg" alt="梵醺儿" loading="lazy" draggable="false">
-  <video hidden muted loop playsinline preload="none" aria-hidden="true"></video>
+  <img src="assets/fanxuner.jpg" loading="lazy" alt="梵醺儿 · 水光" draggable="false">
+</div>
+<div id="fanxuner2" hidden>
+  <img src="assets/fanxuner2.png" loading="lazy" alt="梵醺儿2 · 绯夜酒馆" draggable="false">
+</div>
+<div class="winter" id="fanxuner3" hidden>
+  <img src="assets/fanxuner3.jpg" loading="lazy" alt="梵醺儿3 · 冬雪" draggable="false">
+  <canvas class="snow" aria-hidden="true"></canvas>
+</div>
+<div class="winter" id="fanxuner4" hidden>
+  <img src="assets/fanxuner4.png" loading="lazy" alt="梵醺儿4 · 冷雨独饮" draggable="false">
+  <time aria-label="本地时间和日期"></time>
 </div>
 <output hidden>正在加载花火…</output>
 <footer>
@@ -157,17 +172,24 @@ nav{z-index:2;flex-wrap:wrap}
   <button aria-controls="firefly3" data-title="流萤3 · 烟花" aria-pressed="false">流萤3</button>
   <button aria-controls="firefly4" data-title="流萤4 · 星海" aria-pressed="false">流萤4</button>
   <button aria-controls="furina5" data-mobile data-title="芙宁娜5 · 水之心" aria-pressed="false">芙宁娜5</button>
-  <button aria-controls="fanxuner" data-mobile data-title="梵醺儿" aria-pressed="false">梵醺儿</button>
+  <button aria-controls="fanxuner" data-title="梵醺儿 · 水光" aria-pressed="false">梵醺儿</button>
+  <button aria-controls="fanxuner2" data-title="梵醺儿2 · 绯夜酒馆" aria-pressed="false">梵醺儿2</button>
+  <button aria-controls="fanxuner3" data-title="梵醺儿3 · 冬雪" aria-pressed="false">梵醺儿3</button>
+  <button aria-controls="fanxuner4" data-title="梵醺儿4 · 冷雨独饮" aria-pressed="false">梵醺儿4</button>
 </nav>
 <script src="layers.js"></script>
 <script src="assets/rain-motion.js"></script>
 <script src="puppet.js"></script>
 <script src="furina5.js"></script>
+<script src="vesper.js"></script>
+<script src="winter.js"></script>
 <script src="effects.js"></script>
 <script src="wallpaper.js"></script>
 <script src="star-sea.js"></script>
 <script src="switch.js"></script>
 </html>
+
+
 
 
 

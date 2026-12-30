@@ -55,6 +55,20 @@ const sceneEffects = (() => {
       const k = num(a.strength ?? 1), speed = num(a.speed ?? 1);
       let code='';
       switch (type) {
+        case 'watercaustics':
+          // The package references built-in caustic maps, so generate the moving highlights locally.
+          color+=`{vec2 q=p*vec2(aspect,1.)*${num(a.granularity)};
+            float phase=t*${speed}*.25+${num(a.time_offset)};
+            q+=${num(a.distortion)}*vec2(noise(q*2.+phase),noise(q*2.-phase));
+            vec3 light=vec3(0.);
+            for(int i=0;i<3;i++){
+              vec2 r=q+vec2(float(i-1)*.01*${num(a.chromatic_aberration)},0.);
+              float pattern=abs(noise(r*5.+phase)-noise(r*4.-phase));
+              light[i]=exp(-pattern*42.)+${num(a.glow)}*exp(-pattern*9.);
+            }
+            vec3 tint=mix(vec3(${vec(a.color_start)}),vec3(${vec(a.color_end)}),noise(q));
+            col.rgb+=light*tint*${num(a.brightness)}*.13*(1.-col.rgb);}`;
+          break;
         case 'foliagesway':
           code=`float angle=${num(a.scrolldirection)}, ratio=aspect*${num(a.ratio)};
             vec2 axis=rot(vec2(1./ratio,ratio),angle);
@@ -98,6 +112,19 @@ const sceneEffects = (() => {
         case 'pulse':
           color+=`{float pulse=pow(smoothstep(${vec(a.bounds)},sin(t*${speed}+${num(a.phase)}-1.570796)*.5+.5),${num(a.power)})*${num(a.amount)};
             col.rgb*=mix(vec3(1.),mix(vec3(${vec(a.tintlow)}),vec3(${vec(a.tinthigh)}),pulse),${m}.r);}`;
+          break;
+        case 'winterLight':
+          color+=`{vec2 delta=(vec2(${vec(a.center)})-p)*${num(a.raylength)}/29.;
+            vec3 rays=vec3(0.);
+            for(int i=0;i<30;i++){
+              vec2 q=p+delta*float(i);
+              vec3 light=texture(art,q).rgb;
+              float keep=step(${num(a.raythreshold)},dot(light,vec3(.11,.59,.3)));
+              float grain=noise((q+t*${num(a.noisespeed)})*${num(a.noisescale)}*6.);
+              float alpha=mix(1.,grain,${num(a.noiseamount)});
+              rays+=light*keep*(1.-float(i)/29.)*alpha*${mask ? `texture(${sampler(mask)},q).r` : '1.'};
+            }
+            col.rgb+=rays*.1*${num(a.rayintensity)}*(1.-col.rgb);}`;
           break;
         case 'godrays':
           color+=`{vec2 dir=(p-.5);float rays=noise(vec2(atan(dir.y,dir.x)*22.,t*.28));col.rgb+=col.a*${m}.r*rays*.19;}`;
@@ -229,11 +256,11 @@ const sceneEffects = (() => {
     if (scene===active) return;
     const token=++generation;
     reset(); active=scene; cursor.fill(0);
-    if (!scene || ['furina','firefly4','furina3','fanxuner'].includes(scene.id)) return;
+    if (!scene || ['furina','firefly4','furina3'].includes(scene.id)) return;
     gl ??= surface.getContext('webgl2', {antialias:false, premultipliedAlpha:true});
     if (!gl) return;
     try {
-      const {maps,images,effects,emitters}=await bundle(scene.id);
+      const {maps,images,effects,emitters,vesper,snow}=await bundle(scene.id);
       if (token!==generation) return;
       const decoded=await Promise.all(Object.entries({...maps,...images}).map(async ([key,url])=>
         [key,await load(images[key] || 'data:image/png;base64,'+url)]));
@@ -241,9 +268,12 @@ const sceneEffects = (() => {
       const sources=Object.fromEntries(decoded),textures={};
       for (const key of Object.keys(maps)) textures[key]=texture(sources[key],key.startsWith('effects/'));
       gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-      draws=scene.id==='furina5' ? [createFurina5(gl,texture(sources[0],false),textures,effects[0],emitters,resources)]
+      draws=scene.id==='fanxuner4' ? [createColdRain(gl,texture(sources[0],false),effects[0][0].passes,resources)]
+        : scene.id==='fanxuner2' ? [createVesper(gl,vesper,sources,texture,cursor,resources)]
+        : scene.id==='furina5' ? [createFurina5(gl,texture(sources[0],false),textures,effects[0],emitters,resources)]
         : scene===canvas ? layers.map(layer=>makeDraw(layer,sources[layer.id],effects[layer.id]||[],textures))
         : [makeDraw(null,sources[0],effects[0],textures)];
+      if (snow) draws.push(createSnow(scene,snow));
       if (scene!==canvas) scene.querySelector('img').after(surface);
       refresh();
       if (gl.getError()!==gl.NO_ERROR) throw Error('WebGL draw failed');
@@ -262,5 +292,9 @@ const sceneEffects = (() => {
   return {select,refresh,register(id,data){pending.get(id)(data);pending.delete(id);cache.delete(id)},
     paintRain(seconds){if (active!==canvas || !draws.length) return false;render(seconds);ctx.drawImage(surface,0,0,3840,2160);return true;}};
 })();
+
+
+
+
 
 

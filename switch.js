@@ -9,27 +9,11 @@ try {
   // Storage may be blocked for local files or private browsing.
 }
 const mode = document.getElementById('device-mode');
-const movie = document.querySelector('#fanxuner video');
 const phone = navigator.userAgentData?.mobile || /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent) ||
   matchMedia('(pointer: coarse) and (max-width: 1024px), (max-width: 600px)').matches;
 const lastScene = {desktop:saved?.scene, ...saved?.lastScene};
 mode.value = phone || saved?.mode === 'mobile' ? 'mobile' : 'desktop';
 let playlist = [];
-function syncMovie() {
-  const selected = scenes[current]?.id === 'fanxuner' && !staticMode.checked;
-  movie.hidden = !selected;
-  if (!selected || document.hidden || scenes[current].classList.contains('paused')) {
-    movie.pause();
-    if (!movie.readyState) movie.hidden = true;
-    return;
-  }
-  if (!movie.src) movie.src = 'assets/fanxuner.mp4';
-  movie.muted = true;
-  movie.play().catch(error => {
-    if (error.name !== 'AbortError') movie.hidden = true;
-  });
-}
-document.addEventListener('visibilitychange', syncMovie);
 staticMode.checked = saved?.staticMode === true;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pauses = {};
@@ -225,9 +209,9 @@ function selectScene(index) {
   document.title = buttons[index].dataset.title;
   document.documentElement.classList.toggle('static-mode', staticMode.checked);
   if (!staticMode.checked && mode.value === 'desktop') initParticles();
-  syncMovie();
   sceneEffects.select(staticMode.checked ? null : scenes[index]);
   syncSea();
+  syncVhsClock();
   updateAnimation();
   saveSettings();
 }
@@ -251,10 +235,10 @@ addEventListener('keydown', event => {
     const scene = scenes[current];
     if (scene.id === 'furina') return;
     pauses[scene.id] = scene.classList.toggle('paused');
-    if (scene.id === 'fanxuner') syncMovie();
-    else if (scene === canvas) updateAnimation();
+    if (scene === canvas) updateAnimation();
     else if (scene.id === 'firefly4') syncSea();
     else sceneEffects.refresh();
+    syncVhsClock();
     saveSettings();
   }
 });
@@ -276,3 +260,4 @@ function applyMode(link = '') {
 }
 mode.onchange = () => { applyMode(); mode.blur(); };
 applyMode(location.hash.slice(1));
+
