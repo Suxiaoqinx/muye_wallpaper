@@ -1,5 +1,5 @@
 ﻿// Keep the effect chain in full artwork coordinates; crop only the final pass.
-function createFurina5(gl, art, maps, effects, emitters, resources) {
+export function createFurina5(gl, art, maps, effects, emitters, resources) {
   const vertex = `#version 300 es
     out vec2 uv;
     void main(){
@@ -243,4 +243,3 @@ function createFurina5(gl, art, maps, effects, emitters, resources) {
     }
   };
 }
-

@@ -1,4 +1,4 @@
-function createSnow(scene, preset) {
+export function createSnow(scene, preset) {
   const sheet = scene.querySelector('.snow');
   const context = sheet.getContext('2d');
   const [sx,sy] = preset.scale.split(' ').map(Number);
@@ -67,23 +67,27 @@ function createSnow(scene, preset) {
   };
 }
 
-const vhsClock=document.querySelector('#fanxuner4 time');
-let clockTimer;
-function syncVhsClock(){
-  clearTimeout(clockTimer);
-  const scene=vhsClock.parentElement;
-  if(scene.hidden||staticMode.checked||document.hidden)return;
-  const paused=scene.classList.contains('paused');
-  if(paused && vhsClock.textContent)return;
-  const now=new Date();
-  const month=now.toLocaleString('en-US',{month:'short'});
-  vhsClock.textContent=`${now.toTimeString().slice(0,5)}\n${month}. ${now.getDate()} ${now.getFullYear()}`;
-  if(!paused)clockTimer=setTimeout(syncVhsClock,60000-Date.now()%60000);
+export function createClock(staticMode, signal) {
+  const vhsClock=document.querySelector('#fanxuner4 time');
+  let clockTimer;
+  function syncVhsClock(){
+    clearTimeout(clockTimer);
+    const scene=vhsClock.parentElement;
+    if(scene.hidden||staticMode.value||document.hidden)return;
+    const paused=scene.classList.contains('paused');
+    if(paused && vhsClock.textContent)return;
+    const now=new Date();
+    const month=now.toLocaleString('en-US',{month:'short'});
+    vhsClock.textContent=`${now.toTimeString().slice(0,5)}\n${month}. ${now.getDate()} ${now.getFullYear()}`;
+    if(!paused)clockTimer=setTimeout(syncVhsClock,60000-Date.now()%60000);
+  }
+  document.addEventListener('visibilitychange',syncVhsClock, { signal });
+  signal.addEventListener('abort', () => clearTimeout(clockTimer))
+  return syncVhsClock
 }
-document.addEventListener('visibilitychange',syncVhsClock);
 
 // Cold Rain uses two half-resolution buffers in the original scene's 16:9 space.
-function createColdRain(gl, art, passes, resources) {
+export function createColdRain(gl, art, passes, resources) {
   const [extract, cast, horizontal, vertical] = passes.map(pass => pass.constantshadervalues);
   const vertex = `#version 300 es
     out vec2 uv;

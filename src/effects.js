@@ -1,5 +1,12 @@
+import { layers } from './layers.js'
+import { createPuppet } from './puppet.js'
+import { createFurina5 } from './furina5.js'
+import { createVesper } from './vesper.js'
+import { createColdRain, createSnow } from './winter.js'
+import { rainMotion } from './rain-motion.js'
+
 ﻿// One WebGL surface for all standard scenes. The custom Star Sea shader has its own renderer.
-const sceneEffects = (() => {
+export function createEffects(canvas, ctx, updateAnimation, signal) {
   const surface = document.createElement('canvas');
   surface.className = 'scene-render';
   surface.setAttribute('aria-hidden','true');
@@ -285,16 +292,10 @@ const sceneEffects = (() => {
   addEventListener('pointermove',e=>{
     if (!active || active.classList.contains('paused')) return;
     cursor[0]=2*e.clientX/innerWidth-1;cursor[1]=2*e.clientY/innerHeight-1;
-  });
-  addEventListener('resize',refresh);
-  document.addEventListener('visibilitychange',refresh);
+  }, { signal });
+  addEventListener('resize', refresh, { signal });
+  document.addEventListener('visibilitychange', refresh, { signal });
   surface.addEventListener('webglcontextlost',reset);
-  return {select,refresh,register(id,data){pending.get(id)(data);pending.delete(id);cache.delete(id)},
+  return {select,refresh,register(id,data){pending.get(id)?.(data);pending.delete(id);cache.delete(id)},
     paintRain(seconds){if (active!==canvas || !draws.length) return false;render(seconds);ctx.drawImage(surface,0,0,3840,2160);return true;}};
-})();
-
-
-
-
-
-
+}

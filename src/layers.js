@@ -1,4 +1,4 @@
-const layers = [
+export const layers = [
   {
     "id": 344,
     "x": 1920,

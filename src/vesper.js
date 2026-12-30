@@ -1,5 +1,5 @@
 ﻿// Render the original tavern passes in scene space, including their local clock and hit regions.
-function createVesper(gl, layers, images, upload, cursor, resources) {
+export function createVesper(gl, layers, images, upload, cursor, resources) {
   const textures = Object.fromEntries(Object.entries(images).map(([name,image]) =>
     [name, upload(image, name === 'vesper/noise')]));
   const vertex = `#version 300 es

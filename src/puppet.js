@@ -1,6 +1,6 @@
 ﻿// MDLV0019 uses local, Y-up bone transforms. Skin from the bind pose before
 // applying the layer's placement, keeping the original texture coordinates.
-function createPuppet(gl, model, layer, resources) {
+export function createPuppet(gl, model, layer, resources) {
   const {vertices, triangles, bones, clip, fps, frames} = model;
   const vao = gl.createVertexArray();
   const mesh = gl.createBuffer();
