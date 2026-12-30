@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { scenes } from './scenes.js'
-import SettingsPanel from './SettingsPanel.vue'
 import WallpaperLoader from './WallpaperLoader.vue'
 import { createWallpaper } from './wallpaper.js'
 import { createStarSea } from './star-sea.js'
@@ -19,11 +18,13 @@ try {
 const phone = navigator.userAgentData?.mobile || /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent) ||
   matchMedia('(pointer: coarse) and (max-width: 1024px), (max-width: 600px)').matches;
 const lastScene = {desktop:saved?.scene, ...saved?.lastScene};
-const mode = ref(phone || saved?.mode === 'mobile' ? 'mobile' : 'desktop')
-const staticMode = ref(saved?.staticMode === true)
+const mode = ref(phone ? 'mobile' : 'desktop')
+const staticMode = ref(false)
 const playlist = computed(() => scenes.filter(scene => mode.value === 'desktop' || scene.mobile))
 const pauses = {}
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+const preview = new URLSearchParams(location.search).has('preview') && window.parent !== window
+const homeUrl = location.pathname
 const loader = ref(null)
 const events = new AbortController()
 let wallpaper, syncSea, syncClock, previous
@@ -34,7 +35,9 @@ function preferredScene(link) {
     ?? playlist.value.find(scene => scene.id === lastScene[mode.value])
     ?? playlist.value[0]
 }
-const current = ref(preferredScene(location.hash.slice(1)))
+const linkedId = location.hash.slice(1)
+if (linkedId && !playlist.value.some(scene => scene.id === linkedId)) mode.value = 'desktop'
+const current = ref(preferredScene(linkedId))
 watch(mode, () => { current.value = preferredScene() })
 
 function saveSettings() {
@@ -74,6 +77,10 @@ function fullscreen() {
 }
 
 function onKey(event) {
+  if (preview && event.key === 'Escape' && !document.fullscreenElement) {
+    window.parent.postMessage('close-preview', location.origin)
+    return
+  }
   if (event.target.matches('select') || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return
   if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
     event.preventDefault()
@@ -83,8 +90,7 @@ function onKey(event) {
     current.value = list[(index + step + list.length) % list.length]
     return
   }
-  const inactiveToggle = event.target.matches('#settings-toggle[aria-expanded="false"]:not(:focus-visible)')
-  if (event.code !== 'Space' || staticMode.value || (!inactiveToggle && event.target.matches('button, input'))) return
+  if (event.code !== 'Space' || staticMode.value || event.target.matches('button, input')) return
   event.preventDefault()
   const { id } = current.value
   if (id === 'furina') return
@@ -170,6 +176,9 @@ onBeforeUnmount(() => {
     <img :src="`${baseUrl}assets/${item.id}.jpg`" loading="lazy" :alt="item.title" draggable="false">
   </div>
   <WallpaperLoader ref="loader" :scene="current" />
-  <SettingsPanel v-model:mode="mode" v-model:static-mode="staticMode"
-    :playlist="playlist" :current="current" @select="current = $event" />
+  <a v-if="!preview" class="home-link" :href="homeUrl">场景库</a>
 </template>
+
+<style scoped>
+.home-link { position:fixed; z-index:3; top:16px; left:16px; padding:8px 16px; color:white; background:#10152299; border-radius:20px; text-decoration:none }
+</style>

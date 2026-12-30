@@ -1,5 +1,11 @@
 import { createApp } from 'vue'
 import './style.css'
-import App from './App.vue'
+import SceneGallery from './SceneGallery.vue'
+import { scenes } from './scenes.js'
 
-createApp(App).mount('#app')
+if (scenes.some(scene => scene.id === location.hash.slice(1))) {
+  import('./App.vue').then(({ default: App }) => createApp(App).mount('#app'))
+} else {
+  document.title = '场景壁纸 · 幕野 MUYE'
+  createApp(SceneGallery).mount('#app')
+}
