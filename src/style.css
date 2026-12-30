@@ -99,3 +99,7 @@ button[aria-pressed=true]{color:#172033;background:#fff}
 #settings-panel nav button[aria-pressed=true]::before{content:'✓ ';font-weight:bold}
 #settings-panel footer{border-top:1px solid #ffffff24;padding-top:10px;display:grid;gap:4px;color:#b8c6d5;font-size:12px;overflow-wrap:anywhere}
 #settings-panel a{color:#bee7ff}
+
+.aemeath{position:relative;height:100dvh;overflow:hidden}
+#aemeath3::after{content:"";position:absolute;inset:-15%;pointer-events:none;background:radial-gradient(ellipse at 36% 70%,#cdeaff28,transparent 48%);animation:mist 15s ease-in-out infinite alternate}
+#aemeath3.paused::after{animation-play-state:paused}

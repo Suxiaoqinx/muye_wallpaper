@@ -1,3 +1,4 @@
+import { createVoyage } from './voyage.js'
 import { layers } from './layers.js'
 import { createPuppet } from './puppet.js'
 import { createFurina5 } from './furina5.js'
@@ -53,7 +54,7 @@ export function createEffects(canvas, ctx, updateAnimation, signal) {
       return 'map'+samplers.indexOf(key);
     }
     // Backtrack through each displacement in reverse pass order before sampling the image.
-    for (const {type,mask,aux,tile,values:a} of effects) {
+    for (const {type,mask,aux,tile,direction,values:a} of effects) {
       const coord = tile == null ? 'p' : `(.5*(clamp(p,.0003,.9997)+vec2(${tile%2}.,${Math.floor(tile/2)}.)))`;
       const m = mask ? `texture(${sampler(mask)},${coord})` : 'vec4(1.)';
       const n = aux && sampler(aux);
@@ -100,7 +101,29 @@ export function createEffects(canvas, ctx, updateAnimation, signal) {
             p+=normalize(vec3(a.xy+b.xy,a.z)).xy*${num(a.ripplestrength**2)}*${m}.r;`;
           break;
         case 'shake':
+          if (direction===1 && aux) {
+            const [low,high]=a.bounds.split(' ').map(Number);
+            code=`float lid=clamp((sin(t*${speed})*.498+.5-${num(low)})/${num(high-low)},0.,1.);
+              vec2 delta=(${m}.rg-.498)*2.*lid*${k}*${k};
+              p+=delta*texture(${n},p+delta).r;`;
+            break;
+          }
           code=`p+=(${m}.rg-vec2(.498))*2.*sin(t*${speed})*.996*${k}*${k};`;
+          break;
+        case 'iris':
+          code=`float time=t*${speed}+${num(a.phase)},k=floor(time);
+            vec2 drift=sin(1.9*(k+vec2(0,1)));
+            vec4 motion=sin(2.5*(k+vec4(0,0,1,1))+vec4(1,2,1,2));
+            vec2 shift=mix(drift.xx+motion.xy,drift.yy+motion.zw,smoothstep(1.-${num(a.rough)},1.,.5-.5*cos(fract(time)*3.14159)));
+            shift+=vec2(sin(time),cos(time))*${num(a.noiseamount)};
+            p+=shift*vec2(${vec(a.scale)})*.001*${m}.r;`;
+          break;
+        case 'glitter':
+          color+=`{vec2 cell=p*vec2(aspect,1.)*110.*${num(a.density)};
+            float phase=hash(floor(cell))*6.283185;
+            float glow=pow(max(0.,sin(t*${speed}*3.+phase)),12.);
+            vec2 local=fract(cell)-.5;
+            col.rgb+=glow*exp(-dot(local,local)*30.)*${m}.r;}`;
           break;
         case 'iris_movement__':
           code=`p-=mouse*vec2(${vec(a.cursorscale)})*.001*${m}.r;`;
@@ -191,7 +214,7 @@ export function createEffects(canvas, ctx, updateAnimation, signal) {
     const loc=name=>gl.getUniformLocation(program,name);
     const textures=[texture(image,false),...names.map(key=>maps[key])];
     textures.forEach((_,i)=>gl.uniform1i(loc(i?'map'+(i-1):'art'),i));
-    const model = layer && rainMotion[layer.id];
+    const model = layer && (layer.model ?? (active===canvas ? rainMotion[layer.id] : null));
     const drawMesh = model && createPuppet(gl, model, layer, resources);
     gl.uniform1i(loc('skinned'), drawMesh ? 1 : 0);
     gl.uniform1f(loc('aspect'),image.width/image.height);
@@ -202,7 +225,9 @@ export function createEffects(canvas, ctx, updateAnimation, signal) {
       textures.forEach((tex,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex)});
       gl.uniform1f(clock,seconds); gl.uniform2fv(mouse,cursor);
       if (layer) {
-        gl.uniform4f(rect,layer.x/1920-1,1-layer.y/1080,layer.w/1920,layer.h/1080);
+        const scale = Math.max(surface.width/3840,surface.height/2160);
+        gl.uniform4f(rect,(layer.x-1920)*2*scale/surface.width,(1080-layer.y)*2*scale/surface.height,
+          layer.w*2*scale/surface.width,layer.h*2*scale/surface.height);
         gl.uniform2f(crop,1,1);
       } else {
         const ratio=surface.width/surface.height*image.height/image.width;
@@ -217,7 +242,7 @@ export function createEffects(canvas, ctx, updateAnimation, signal) {
     for (const draw of draws) draw(seconds);
   }
   function tick(now) {
-    const seconds=(times.get(active)||0)+Math.min(.1,(now-last)/1000);
+    const seconds=(times.get(active)||0)+Math.min(.1,Math.max(0,now-last)/1000);
     last=now; times.set(active,seconds); render(seconds);
     frame=requestAnimationFrame(tick);
   }
@@ -267,7 +292,7 @@ export function createEffects(canvas, ctx, updateAnimation, signal) {
     gl ??= surface.getContext('webgl2', {antialias:false, premultipliedAlpha:true});
     if (!gl) return;
     try {
-      const {maps,images,effects,emitters,vesper,snow}=await bundle(scene.id);
+      const {maps,images,effects,emitters,vesper,snow,parts}=await bundle(scene.id);
       if (token!==generation) return;
       const decoded=await Promise.all(Object.entries({...maps,...images}).map(async ([key,url])=>
         [key,await load(images[key] || 'data:image/png;base64,'+url)]));
@@ -278,8 +303,10 @@ export function createEffects(canvas, ctx, updateAnimation, signal) {
       draws=scene.id==='fanxuner4' ? [createColdRain(gl,texture(sources[0],false),effects[0][0].passes,resources)]
         : scene.id==='fanxuner2' ? [createVesper(gl,vesper,sources,texture,cursor,resources)]
         : scene.id==='furina5' ? [createFurina5(gl,texture(sources[0],false),textures,effects[0],emitters,resources)]
+        : parts?.length ? parts.map(layer=>makeDraw(layer,sources[layer.id],effects[layer.id],textures))
         : scene===canvas ? layers.map(layer=>makeDraw(layer,sources[layer.id],effects[layer.id]||[],textures))
         : [makeDraw(null,sources[0],effects[0],textures)];
+      if (scene.id==='aemeath') draws=createVoyage(gl,draws,parts,emitters,sources,texture,resources,cursor);
       if (snow) draws.push(createSnow(scene,snow));
       if (scene!==canvas) scene.querySelector('img').after(surface);
       refresh();

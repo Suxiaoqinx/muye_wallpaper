@@ -8,6 +8,7 @@ import { createStarSea } from './star-sea.js'
 import { createClock } from './winter.js'
 import { initParticles } from './particles.js'
 
+const baseUrl = import.meta.env.BASE_URL
 const storageKey = 'muye.wallpaper';
 let saved;
 try {
@@ -163,6 +164,10 @@ onBeforeUnmount(() => {
   <div class="winter" id="fanxuner4" :hidden="current.id !== 'fanxuner4'" @dblclick="fullscreen">
     <img src="/assets/fanxuner4.png" loading="lazy" alt="梵醺儿4 · 冷雨独饮" draggable="false">
     <time aria-label="本地时间和日期"></time>
+  </div>
+  <div v-for="item in scenes.filter(s => s.group === '爱弥斯')" :key="item.id" :id="item.id"
+    class="aemeath" :hidden="current.id !== item.id" @dblclick="fullscreen">
+    <img :src="`${baseUrl}assets/${item.id}.jpg`" loading="lazy" :alt="item.title" draggable="false">
   </div>
   <WallpaperLoader ref="loader" :scene="current" />
   <SettingsPanel v-model:mode="mode" v-model:static-mode="staticMode"

@@ -16,4 +16,7 @@ export const scenes = [
   { id: 'fanxuner2', group: '梵醺儿', label: '绯夜酒馆', title: '梵醺儿2 · 绯夜酒馆' },
   { id: 'fanxuner3', group: '梵醺儿', label: '冬雪', title: '梵醺儿3 · 冬雪' },
   { id: 'fanxuner4', group: '梵醺儿', label: '冷雨独饮', title: '梵醺儿4 · 冷雨独饮' },
+  { id: 'aemeath', group: '爱弥斯', label: '远航星', title: '爱弥斯 · 远航星' },
+  { id: 'aemeath2', group: '爱弥斯', label: '涟漪', title: '爱弥斯2 · 涟漪' },
+  { id: 'aemeath3', group: '爱弥斯', label: '微光', title: '爱弥斯3 · 微光' },
 ]
